@@ -9,24 +9,25 @@
     <!-- Google Fonts: Fredoka for playful, super-legible kid-friendly typography -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Custom styles for playful animations and touch-friendly behavior */
+        /* Base layout and touch-friendly rules */
         body {
             font-family: 'Fredoka', sans-serif;
             background: linear-gradient(135deg, #FEF9C3 0%, #E0F2FE 50%, #FCE7F3 100%);
             user-select: none;
             -webkit-user-select: none;
-            touch-action: manipulation;
-            overflow: hidden; /* Prevent scrolling while drawing */
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
         }
 
-        /* Bouncy pop animation for active color or tool */
+        /* Bouncy pop animation for active color */
         @keyframes gentleBounce {
-            0%, 100% { transform: scale(1.15) translateY(0); }
-            50% { transform: scale(1.22) translateY(-4px); }
+            0%, 100% { transform: scale(1.14) translateY(0); }
+            50% { transform: scale(1.20) translateY(-3px); }
         }
 
         .color-btn {
-            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+            cursor: pointer;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
         }
 
         .color-btn:active {
@@ -34,14 +35,15 @@
         }
 
         .color-btn.active {
-            transform: scale(1.18);
-            box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #3B82F6, 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+            transform: scale(1.16);
+            box-shadow: 0 0 0 3px #ffffff, 0 0 0 7px #3B82F6, 0 8px 14px -3px rgba(0, 0, 0, 0.25);
             animation: gentleBounce 1.8s infinite ease-in-out;
             z-index: 10;
         }
 
         .tool-btn {
-            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
             box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
         }
 
@@ -54,27 +56,32 @@
             background-color: #3B82F6 !important;
             color: #FFFFFF !important;
             border-color: #1D4ED8 !important;
-            transform: scale(1.06);
+            transform: scale(1.05);
             box-shadow: 0 5px 0 #1D4ED8;
         }
 
-        .template-card {
-            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-            box-shadow: 0 3px 0 rgba(0,0,0,0.08);
+        .gallery-card, .template-card, .cat-tab {
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.16s ease, background-color 0.16s ease;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
         }
 
-        .template-card:active {
-            transform: scale(0.94);
-        }
-
-        .template-card.active {
+        .gallery-card:hover, .template-card:hover {
+            transform: translateY(-2px) scale(1.02);
             border-color: #F59E0B;
-            background-color: #FEF3C7;
-            transform: scale(1.06);
+        }
+
+        .gallery-card:active, .template-card:active, .cat-tab:active {
+            transform: scale(0.95);
+        }
+
+        .gallery-card.active, .template-card.active {
+            border-color: #F59E0B !important;
+            background-color: #FEF3C7 !important;
             box-shadow: 0 5px 0 #D97706;
         }
 
-        /* Custom scrollbar hiding for clean horizontal template bar */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -83,73 +90,86 @@
             scrollbar-width: none;
         }
 
-        /* Canvas container shadow and rounded frame */
+        /* Only prevent browser scroll gestures directly on the drawing stage */
         #canvas-wrapper {
             box-shadow: 0 12px 30px -5px rgba(59, 130, 246, 0.2), 0 0 0 6px #FFFFFF;
-            touch-action: none; /* Crucial for smooth drawing without browser gestures */
+            touch-action: none;
+        }
+
+        /* Ensure gallery grid scrolls smoothly on touchscreens */
+        #gallery-grid {
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
         }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-3 md:p-4">
 
-    <!-- TOP BAR: Coloring Book Page Picker & Sound Toggle -->
-    <header class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 bg-white/85 backdrop-blur-md px-3 py-2 rounded-3xl shadow-sm border-2 border-white shrink-0">
-        <!-- Big Coloring Book Picker + Prev/Next Page Flippers -->
+    <!-- TOP BAR: Coloring Book Picker, Page Flippers, Quick Strip & Sound Toggle -->
+    <header class="w-full max-w-6xl mx-auto flex items-center justify-between gap-2 bg-white/90 backdrop-blur-md px-3 py-2 rounded-3xl shadow-sm border-2 border-white shrink-0 z-20">
+        <!-- Big Coloring Book Gallery Button + Prev/Next Flippers -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button id="open-gallery-btn" class="tool-btn bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white border-2 border-amber-600 rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-2 font-bold text-sm sm:text-base shadow-md">
+            <button type="button" id="open-gallery-btn" class="tool-btn bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white border-2 border-amber-600 rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-2 font-bold text-sm sm:text-base shadow-md">
                 <span class="text-xl sm:text-2xl leading-none">📖</span>
                 <span>Pictures (<span id="total-count-badge">121</span>)</span>
             </button>
-            <button id="prev-page-btn" aria-label="Previous Picture" class="tool-btn bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center font-bold text-lg" title="Previous Page">
+            <button type="button" id="prev-page-btn" aria-label="Previous Picture" class="tool-btn bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center font-bold text-lg" title="Previous Page">
                 ◀
             </button>
-            <button id="next-page-btn" aria-label="Next Picture" class="tool-btn bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center font-bold text-lg" title="Next Page">
+            <button type="button" id="next-page-btn" aria-label="Next Picture" class="tool-btn bg-sky-100 hover:bg-sky-200 text-sky-900 border-2 border-sky-300 rounded-2xl w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center font-bold text-lg" title="Next Page">
                 ▶
             </button>
         </div>
 
-        <!-- Quick Template Carousel (Shows current & nearby pages) -->
-        <div id="template-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1 flex-1">
-            <!-- Populated dynamically by JS -->
+        <!-- Current Picture Badge + Quick Strip -->
+        <div class="flex items-center gap-2 flex-1 min-w-0">
+            <div id="current-page-pill" class="shrink-0 bg-amber-100 border-2 border-amber-300 text-amber-900 rounded-2xl px-3 py-1.5 flex items-center gap-1.5 font-bold text-xs sm:text-sm">
+                <span id="current-page-icon" class="text-lg sm:text-xl leading-none">🐱</span>
+                <span id="current-page-name" class="truncate max-w-[110px] sm:max-w-[160px]">Kitty Cat</span>
+                <span id="current-page-num" class="text-[11px] opacity-75">(2/121)</span>
+            </div>
+            <div id="template-bar" class="hidden md:flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-1 flex-1">
+                <!-- Quick-access page pills populated by JS -->
+            </div>
         </div>
 
         <!-- Sound Toggle Button -->
-        <button id="sound-toggle-btn" aria-label="Toggle Sound" class="tool-btn shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col items-center justify-center">
-            <span id="sound-icon" class="text-2xl leading-none">🔊</span>
-            <span class="text-[11px] font-bold uppercase tracking-wide mt-0.5 hidden sm:block">Sound</span>
+        <button type="button" id="sound-toggle-btn" aria-label="Toggle Sound" class="tool-btn shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-800 border-2 border-amber-300 rounded-2xl p-2 sm:px-3.5 sm:py-2 flex flex-col items-center justify-center">
+            <span id="sound-icon" class="text-xl sm:text-2xl leading-none">🔊</span>
+            <span class="text-[10px] font-bold uppercase tracking-wide mt-0.5 hidden sm:block">Sound</span>
         </button>
     </header>
 
-    <!-- MIDDLE AREA: Main Interactive Drawing Canvas + Side/Bottom Tools -->
-    <main class="flex-1 w-full max-w-6xl mx-auto my-2 sm:my-3 flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-4 min-h-0">
+    <!-- MIDDLE AREA: Toolbar + Dual-Layer Interactive Drawing Canvas -->
+    <main class="flex-1 w-full max-w-6xl mx-auto my-2 sm:my-3 flex flex-col md:flex-row items-center justify-center gap-2 sm:gap-4 min-h-0 z-10">
         
         <!-- LEFT/TOP TOOLBAR: Tools & Brush Sizes -->
-        <aside class="flex md:flex-col items-center justify-center gap-1.5 sm:gap-2.5 bg-white/85 backdrop-blur-md p-2 sm:p-3 rounded-3xl shadow-sm border-2 border-white shrink-0 w-full md:w-auto overflow-x-auto no-scrollbar">
+        <aside class="flex md:flex-col items-center justify-center gap-1.5 sm:gap-2.5 bg-white/90 backdrop-blur-md p-2 sm:p-3 rounded-3xl shadow-sm border-2 border-white shrink-0 w-full md:w-auto overflow-x-auto no-scrollbar">
             
             <!-- Brush Sizes (Small, Medium, Large) -->
             <div class="flex md:flex-col items-center gap-1.5 sm:gap-2 bg-sky-50 p-1.5 rounded-2xl border border-sky-100">
-                <button data-tool="brush" data-size="8" class="tool-btn brush-size-btn bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Small Brush">
+                <button type="button" data-tool="brush" data-size="8" class="tool-btn brush-size-btn bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Small Brush">
                     <span class="w-2.5 h-2.5 rounded-full bg-current block"></span>
                     <span class="text-[10px] font-bold mt-1">Thin</span>
                 </button>
-                <button data-tool="brush" data-size="20" class="tool-btn brush-size-btn active bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Medium Brush">
+                <button type="button" data-tool="brush" data-size="20" class="tool-btn brush-size-btn active bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Medium Brush">
                     <span class="w-4 h-4 rounded-full bg-current block"></span>
                     <span class="text-[10px] font-bold mt-1">Medium</span>
                 </button>
-                <button data-tool="brush" data-size="38" class="tool-btn brush-size-btn bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Big Brush">
+                <button type="button" data-tool="brush" data-size="38" class="tool-btn brush-size-btn bg-white text-slate-700 border-2 border-slate-200 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Big Brush">
                     <span class="w-6 h-6 rounded-full bg-current block"></span>
                     <span class="text-[10px] font-bold mt-0.5">Big</span>
                 </button>
             </div>
 
             <!-- Magic Bucket Fill Tool -->
-            <button id="bucket-btn" data-tool="bucket" class="tool-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Magic Fill">
+            <button type="button" id="bucket-btn" data-tool="bucket" class="tool-btn bg-purple-100 hover:bg-purple-200 text-purple-900 border-2 border-purple-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Magic Fill">
                 <span class="text-xl sm:text-2xl leading-none">🪣</span>
                 <span class="text-[10px] font-bold mt-0.5">Fill</span>
             </button>
 
             <!-- Eraser Tool -->
-            <button id="eraser-btn" data-tool="eraser" class="tool-btn bg-pink-100 hover:bg-pink-200 text-pink-900 border-2 border-pink-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Eraser">
+            <button type="button" id="eraser-btn" data-tool="eraser" class="tool-btn bg-pink-100 hover:bg-pink-200 text-pink-900 border-2 border-pink-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Eraser">
                 <span class="text-xl sm:text-2xl leading-none">🧼</span>
                 <span class="text-[10px] font-bold mt-0.5">Erase</span>
             </button>
@@ -158,19 +178,19 @@
             <div class="w-0.5 h-8 md:w-8 md:h-0.5 bg-slate-200 rounded-full mx-0.5"></div>
 
             <!-- Undo Button -->
-            <button id="undo-btn" class="tool-btn bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center disabled:opacity-40" title="Undo">
+            <button type="button" id="undo-btn" class="tool-btn bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center disabled:opacity-40" title="Undo">
                 <span class="text-xl sm:text-2xl leading-none">↩️</span>
                 <span class="text-[10px] font-bold mt-0.5">Undo</span>
             </button>
 
             <!-- Clear Page Button -->
-            <button id="clear-btn" class="tool-btn bg-rose-100 hover:bg-rose-200 text-rose-900 border-2 border-rose-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Start Over">
+            <button type="button" id="clear-btn" class="tool-btn bg-rose-100 hover:bg-rose-200 text-rose-900 border-2 border-rose-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Start Over">
                 <span class="text-xl sm:text-2xl leading-none">🗑️</span>
                 <span class="text-[10px] font-bold mt-0.5">Clear</span>
             </button>
 
             <!-- Save Picture Button -->
-            <button id="save-btn" class="tool-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Save Picture">
+            <button type="button" id="save-btn" class="tool-btn bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-300 rounded-2xl w-12 h-12 sm:w-14 sm:h-14 flex flex-col items-center justify-center" title="Save Picture">
                 <span class="text-xl sm:text-2xl leading-none">📸</span>
                 <span class="text-[10px] font-bold mt-0.5">Save</span>
             </button>
@@ -187,50 +207,53 @@
         </div>
     </main>
 
-    <!-- BOTTOM BAR: Big Bright Color Palette -->
-    <footer class="w-full max-w-6xl mx-auto bg-white/90 backdrop-blur-md px-2.5 py-2 sm:py-2.5 rounded-3xl shadow-md border-2 border-white shrink-0">
+    <!-- BOTTOM BAR: Big Bright 16-Color Palette -->
+    <footer class="w-full max-w-6xl mx-auto bg-white/95 backdrop-blur-md px-2.5 py-2 sm:py-2.5 rounded-3xl shadow-md border-2 border-white shrink-0 z-20">
         <div id="color-palette" class="flex items-center justify-center gap-1.5 sm:gap-2.5 flex-wrap">
             <!-- Color buttons generated by JS -->
         </div>
     </footer>
 
-    <!-- FULL-SCREEN VISUAL COLORING BOOK GALLERY MODAL -->
-    <div id="gallery-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-2 sm:p-4">
-        <div class="bg-gradient-to-b from-sky-50 to-amber-50 rounded-3xl w-full max-w-5xl h-[90vh] flex flex-col shadow-2xl border-4 border-white overflow-hidden">
+    <!-- FULL-SCREEN VISUAL COLORING BOOK GALLERY MODAL (High z-50 & explicit pointer-events-auto) -->
+    <div id="galleryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4 pointer-events-auto">
+        <div id="galleryDialog" class="bg-gradient-to-b from-sky-50 to-amber-50 rounded-3xl w-full max-w-5xl h-[90vh] flex flex-col shadow-2xl border-4 border-white overflow-hidden pointer-events-auto">
             <!-- Gallery Header -->
             <div class="flex items-center justify-between px-4 py-3 bg-white border-b-2 border-slate-100 shrink-0">
                 <div class="flex items-center gap-2.5">
                     <span class="text-3xl">🎨</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Pick a Coloring Page!</h2>
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-slate-800 leading-tight">Pick a Coloring Page!</h2>
+                        <p class="text-xs text-slate-500 font-medium">Tap any picture to start coloring</p>
+                    </div>
                 </div>
-                <button id="close-gallery-btn" class="tool-btn bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 rounded-2xl px-4 py-2 font-bold text-base flex items-center gap-1.5">
+                <button type="button" id="close-gallery-btn" class="tool-btn bg-rose-100 hover:bg-rose-200 text-rose-800 border-2 border-rose-300 rounded-2xl px-4 py-2 font-bold text-base flex items-center gap-1.5">
                     <span>Close</span> <span>✖️</span>
                 </button>
             </div>
 
             <!-- Category Filter Tabs -->
-            <div id="gallery-categories" class="flex items-center gap-2 px-4 py-2.5 bg-white/80 border-b border-slate-200/70 overflow-x-auto no-scrollbar shrink-0">
+            <div id="gallery-categories" class="flex items-center gap-2 px-4 py-2.5 bg-white/90 border-b border-slate-200/70 overflow-x-auto no-scrollbar shrink-0">
                 <!-- Populated by JS -->
             </div>
 
             <!-- Scrollable Grid of Visual Thumbnail Cards -->
             <div id="gallery-grid" class="flex-1 overflow-y-auto p-3 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 content-start">
-                <!-- Populated lazily with crisp live canvas drawings -->
+                <!-- Populated with live mini-canvas drawings -->
             </div>
         </div>
     </div>
 
-    <!-- KID-FRIENDLY CUSTOM MODAL (Replaces alert/confirm) -->
-    <div id="kid-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <!-- KID-FRIENDLY CUSTOM MODAL (Highest z-[60], replaces alert/confirm) -->
+    <div id="kid-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] hidden items-center justify-center p-4 pointer-events-auto">
         <div class="bg-white rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl border-4 border-amber-300 transform transition-all scale-100">
             <div id="modal-emoji" class="text-6xl mb-3">🎨</div>
             <h2 id="modal-title" class="text-2xl font-bold text-slate-800 mb-2">Start Fresh?</h2>
             <p id="modal-message" class="text-slate-600 text-base mb-6">Do you want to clean the page and start a new drawing?</p>
             <div id="modal-buttons" class="flex items-center justify-center gap-4">
-                <button id="modal-cancel-btn" class="tool-btn flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 font-bold py-3.5 px-4 rounded-2xl text-lg">
+                <button type="button" id="modal-cancel-btn" class="tool-btn flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-300 font-bold py-3.5 px-4 rounded-2xl text-lg">
                     Keep It! ✋
                 </button>
-                <button id="modal-confirm-btn" class="tool-btn flex-1 bg-rose-500 hover:bg-rose-600 text-white border-2 border-rose-700 font-bold py-3.5 px-4 rounded-2xl text-lg">
+                <button type="button" id="modal-confirm-btn" class="tool-btn flex-1 bg-rose-500 hover:bg-rose-600 text-white border-2 border-rose-700 font-bold py-3.5 px-4 rounded-2xl text-lg">
                     Yes, Clean! ✨
                 </button>
             </div>
@@ -240,15 +263,108 @@
     <script>
         /**
          * KIDS COLORING & DRAWING STUDIO
-         * Designed specifically for 5-year-olds:
-         * - Dual-canvas architecture (Paint layer below + crisp Outline layer above)
-         * - Boundary-aware Magic Bucket Flood Fill that respects black outlines
-         * - Gentle synthesized Web Audio API sound effects
-         * - Undo stack, responsive resizing with artwork preservation, and PNG export
+         * Self-contained interactive coloring book with 121 pages (1 Blank + 120 drawings),
+         * dual-layer canvas, boundary-aware Magic Bucket Fill, and Web Audio sound effects.
          */
 
         // ==========================================
-        // 2. COLOR PALETTE & 120+ COLORING TEMPLATES
+        // 1. GENTLE SYNTHESIZED SOUND EFFECTS (Web Audio API)
+        // ==========================================
+        const sounds = {
+            ctx: null,
+            muted: false,
+            ensureContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            },
+            playPop(freq = 520, duration = 0.08) {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                } catch (_) {}
+            },
+            playSplash() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [380, 480, 620].forEach((f, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + idx * 0.03);
+                        osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + idx * 0.03 + 0.14);
+                        gain.gain.setValueAtTime(0.1, now + idx * 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.03 + 0.14);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + idx * 0.03);
+                        osc.stop(now + idx * 0.03 + 0.15);
+                    });
+                } catch (_) {}
+            },
+            playSparkle() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now + i * 0.055);
+                        gain.gain.setValueAtTime(0.11, now + i * 0.055);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + i * 0.055);
+                        osc.stop(now + i * 0.055 + 0.24);
+                    });
+                } catch (_) {}
+            },
+            playUndo() {
+                if (this.muted) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(280, now + 0.14);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } catch (_) {}
+            }
+        };
+
+        // ==========================================
+        // 2. COLOR PALETTE & CATEGORIES
         // ==========================================
         const COLORS = [
             { name: 'Red', hex: '#EF4444' },
@@ -279,11 +395,13 @@
             { id: 'nature', name: 'Nature & Fun', icon: '🏠' }
         ];
 
-        // Reusable vector drawing helpers for crisp, closed coloring-book shapes (800x600 coordinate space)
+        // ==========================================
+        // 3. VECTOR DRAWING HELPERS (800x600 Coordinate Space)
+        // ==========================================
         const G = {
             setup(ctx) {
-                ctx.lineWidth = 7;
-                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 6.5;
+                ctx.strokeStyle = '#111827';
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
             },
@@ -301,7 +419,11 @@
             },
             roundRect(ctx, x, y, w, h, r = 18) {
                 ctx.beginPath();
-                ctx.roundRect(x, y, w, h, r);
+                if (ctx.roundRect) {
+                    ctx.roundRect(x, y, w, h, r);
+                } else {
+                    ctx.rect(x, y, w, h);
+                }
                 ctx.closePath();
                 ctx.stroke();
             },
@@ -342,7 +464,7 @@
                 ctx.stroke();
             },
             cuteFace(ctx, cx, cy, eyeSpread = 38, eyeY = -12, smileR = 26, eyeR = 10) {
-                ctx.fillStyle = '#000000';
+                ctx.fillStyle = '#111827';
                 ctx.beginPath();
                 ctx.arc(cx - eyeSpread, cy + eyeY, eyeR, 0, Math.PI * 2);
                 ctx.arc(cx + eyeSpread, cy + eyeY, eyeR, 0, Math.PI * 2);
@@ -357,9 +479,7 @@
                 ctx.stroke();
             },
             animalBase(ctx, opts) {
-                // Draws a cute sitting animal body, paws, belly, head, ears, snout & face
                 const { earType = 'round', snout = false, stripes = false, spots = false, mane = false, trunk = false, tusks = false } = opts;
-                // Tail
                 if (opts.tail === 'curly') {
                     ctx.beginPath();
                     ctx.arc(515, 435, 28, Math.PI * 0.7, Math.PI * 2.3);
@@ -370,7 +490,6 @@
                     G.ellipse(ctx, 535, 415, 24, 68, 0.45);
                 }
 
-                // Sitting Body
                 ctx.beginPath();
                 ctx.moveTo(335, 325);
                 ctx.bezierCurveTo(280, 380, 275, 475, 315, 535);
@@ -379,10 +498,8 @@
                 ctx.closePath();
                 ctx.stroke();
 
-                // Belly oval
                 G.ellipse(ctx, 400, 445, 54, 66);
 
-                // Paws
                 ctx.beginPath();
                 ctx.arc(348, 535, 26, Math.PI, 0);
                 ctx.closePath();
@@ -392,7 +509,6 @@
                 ctx.closePath();
                 ctx.stroke();
 
-                // Ears behind head
                 if (earType === 'round') {
                     G.circle(ctx, 305, 145, 38);
                     G.circle(ctx, 305, 145, 20);
@@ -419,7 +535,6 @@
                     G.ellipse(ctx, 520, 195, 32, 16, 0.2);
                 }
 
-                // Lion Mane
                 if (mane) {
                     for (let i = 0; i < 12; i++) {
                         const a = (i * Math.PI * 2) / 12;
@@ -427,10 +542,8 @@
                     }
                 }
 
-                // Head
                 G.ellipse(ctx, 400, 235, 112, 95);
 
-                // Tiger / Zebra stripes on cheeks
                 if (stripes) {
                     G.poly(ctx, [[292, 220], [330, 228], [292, 238]]);
                     G.poly(ctx, [[296, 250], [332, 255], [302, 268]]);
@@ -442,7 +555,6 @@
                     G.circle(ctx, 445, 215, 28);
                 }
 
-                // Face details
                 G.cuteFace(ctx, 400, 225, 42, -12, 22, 11);
 
                 if (snout) {
@@ -467,15 +579,14 @@
             }
         };
 
-        /**
-         * 121 Coloring Book Pages across 6 kid-friendly categories + Blank Page!
-         * Every shape uses closed vector paths so Magic Bucket Fill fills inside cleanly.
-         */
+        // ==========================================
+        // 4. COMPLETE 121 COLORING PAGES (1 Blank + 20 per Category)
+        // ==========================================
         const TEMPLATES = [
             // ================= BLANK PAGE =================
             { id: 'blank', cat: 'all', name: 'Blank Page', icon: '✨', draw: () => {} },
 
-            // ================= 1. ANIMALS (24) =================
+            // ================= 1. ANIMALS (20) =================
             { id: 'cat', cat: 'animals', name: 'Kitty Cat', icon: '🐱', draw: (ctx) => { G.setup(ctx); G.animalBase(ctx, { earType: 'pointy', tail: 'long' }); } },
             { id: 'dog', cat: 'animals', name: 'Puppy Dog', icon: '🐶', draw: (ctx) => { G.setup(ctx); G.animalBase(ctx, { earType: 'floppy', tail: 'long', spots: true }); } },
             { id: 'bunny', cat: 'animals', name: 'Hoppy Bunny', icon: '🐰', draw: (ctx) => { G.setup(ctx); G.animalBase(ctx, { earType: 'bunny', tail: 'fluffy' }); } },
@@ -492,31 +603,24 @@
             { id: 'fox', cat: 'animals', name: 'Clever Fox', icon: '🦊', draw: (ctx) => { G.setup(ctx); G.animalBase(ctx, { earType: 'pointy', tail: 'long' }); } },
             { id: 'giraffe', cat: 'animals', name: 'Tall Giraffe', icon: '🦒', draw: (ctx) => {
                 G.setup(ctx);
-                // Ossicones & Ears
                 G.roundRect(ctx, 355, 70, 16, 48, 8); G.circle(ctx, 363, 66, 14);
                 G.roundRect(ctx, 429, 70, 16, 48, 8); G.circle(ctx, 437, 66, 14);
                 G.ellipse(ctx, 315, 130, 32, 16, -0.3); G.ellipse(ctx, 485, 130, 32, 16, 0.3);
-                // Long Neck & Body
                 G.roundRect(ctx, 355, 195, 90, 210, 30);
                 G.ellipse(ctx, 400, 465, 115, 85);
-                // Giraffe Spots
                 [[385, 255, 16], [418, 295, 18], [382, 345, 15], [345, 455, 22], [445, 465, 24], [395, 495, 18]].forEach(([x, y, r]) => G.circle(ctx, x, y, r));
-                // Head & Muzzle
                 G.ellipse(ctx, 400, 155, 72, 62);
                 G.ellipse(ctx, 400, 185, 46, 30);
                 G.cuteFace(ctx, 400, 142, 30, -8, 16, 9);
             }},
             { id: 'sheep', cat: 'animals', name: 'Fluffy Sheep', icon: '🐑', draw: (ctx) => {
                 G.setup(ctx);
-                // Legs
                 G.roundRect(ctx, 320, 445, 32, 95, 14); G.roundRect(ctx, 448, 445, 32, 95, 14);
-                // Cloud-like wool body
                 for (let i = 0; i < 10; i++) {
                     const a = (i * Math.PI * 2) / 10;
                     G.circle(ctx, 400 + Math.cos(a) * 105, 350 + Math.sin(a) * 75, 52);
                 }
                 G.ellipse(ctx, 400, 350, 110, 80);
-                // Ears & Face
                 G.ellipse(ctx, 295, 235, 34, 18, -0.3); G.ellipse(ctx, 505, 235, 34, 18, 0.3);
                 G.ellipse(ctx, 400, 245, 76, 68);
                 G.cloud(ctx, 400, 185, 0.7);
@@ -524,30 +628,22 @@
             }},
             { id: 'frog', cat: 'animals', name: 'Green Frog', icon: '🐸', draw: (ctx) => {
                 G.setup(ctx);
-                // Big eye bumps
                 G.circle(ctx, 325, 165, 46); G.circle(ctx, 475, 165, 46);
-                // Frog Head & Body
                 G.ellipse(ctx, 400, 425, 110, 105);
                 G.ellipse(ctx, 400, 440, 68, 65);
                 G.ellipse(ctx, 400, 245, 145, 88);
-                // Eyes & Wide Smile
-                ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(325, 165, 16, 0, Math.PI * 2); ctx.arc(475, 165, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(325, 165, 16, 0, Math.PI * 2); ctx.arc(475, 165, 16, 0, Math.PI * 2); ctx.fill();
                 ctx.beginPath(); ctx.arc(400, 245, 68, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
             }},
             { id: 'owl', cat: 'animals', name: 'Wise Owl', icon: '🦉', draw: (ctx) => {
                 G.setup(ctx);
-                // Wings
                 G.ellipse(ctx, 265, 355, 48, 115, 0.25); G.ellipse(ctx, 535, 355, 48, 115, -0.25);
-                // Owl Body
                 G.ellipse(ctx, 400, 330, 130, 175);
-                // Ear Tufts
                 G.poly(ctx, [[295, 195], [285, 125], [345, 165]]);
                 G.poly(ctx, [[505, 195], [515, 125], [455, 165]]);
-                // Big Eyes & Beak
                 G.circle(ctx, 348, 235, 46); G.circle(ctx, 452, 235, 46);
-                ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(348, 235, 16, 0, Math.PI * 2); ctx.arc(452, 235, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(348, 235, 16, 0, Math.PI * 2); ctx.arc(452, 235, 16, 0, Math.PI * 2); ctx.fill();
                 G.poly(ctx, [[382, 265], [418, 265], [400, 300]]);
-                // Belly Feathers
                 G.ellipse(ctx, 400, 405, 76, 82);
             }},
             { id: 'penguin', cat: 'animals', name: 'Penguin', icon: '🐧', draw: (ctx) => {
@@ -561,7 +657,6 @@
             }},
             { id: 'duck', cat: 'animals', name: 'Rubber Duck', icon: '🐤', draw: (ctx) => {
                 G.setup(ctx);
-                // Duck Body
                 ctx.beginPath();
                 ctx.moveTo(255, 365);
                 ctx.bezierCurveTo(235, 465, 315, 525, 435, 525);
@@ -570,49 +665,13 @@
                 ctx.bezierCurveTo(435, 365, 325, 355, 255, 365);
                 ctx.closePath();
                 ctx.stroke();
-                // Wing & Head & Bill
                 G.ellipse(ctx, 415, 445, 68, 42, -0.15);
                 G.circle(ctx, 325, 265, 86);
                 G.ellipse(ctx, 225, 275, 46, 22);
                 G.cuteFace(ctx, 320, 255, 24, -12, 14, 10);
             }},
-            { id: 'hedgehog', cat: 'animals', name: 'Hedgehog', icon: '🦔', draw: (ctx) => {
-                G.setup(ctx);
-                // Spiky shell
-                G.star(ctx, 420, 320, 195, 145, 14);
-                // Cute face & belly
-                G.ellipse(ctx, 345, 365, 145, 105);
-                G.circle(ctx, 205, 375, 16);
-                G.cuteFace(ctx, 285, 350, 24, -12, 18, 9);
-            }},
-            { id: 'squirrel', cat: 'animals', name: 'Squirrel', icon: '🐿️', draw: (ctx) => {
-                G.setup(ctx);
-                // Big fluffy tail
-                ctx.beginPath();
-                ctx.moveTo(435, 485);
-                ctx.bezierCurveTo(595, 495, 645, 245, 515, 175);
-                ctx.bezierCurveTo(445, 145, 425, 265, 465, 335);
-                ctx.closePath();
-                ctx.stroke();
-                G.animalBase(ctx, { earType: 'round' });
-                // Acorn in paws
-                G.ellipse(ctx, 400, 445, 24, 30);
-                G.roundRect(ctx, 372, 415, 56, 18, 8);
-            }},
-            { id: 'deer', cat: 'animals', name: 'Baby Deer', icon: '🦌', draw: (ctx) => {
-                G.setup(ctx);
-                // Antlers
-                G.roundRect(ctx, 330, 65, 16, 75, 8); G.roundRect(ctx, 305, 85, 40, 14, 7);
-                G.roundRect(ctx, 454, 65, 16, 75, 8); G.roundRect(ctx, 455, 85, 40, 14, 7);
-                G.animalBase(ctx, { earType: 'pointy', spots: true });
-            }},
-            { id: 'zebra', cat: 'animals', name: 'Zebra', icon: '🦓', draw: (ctx) => {
-                G.setup(ctx);
-                G.animalBase(ctx, { earType: 'pointy', stripes: true, tail: 'long' });
-                G.roundRect(ctx, 388, 95, 24, 52, 10);
-            }},
 
-            // ================= 2. OCEAN & BUGS (18) =================
+            // ================= 2. OCEAN & BUGS (20) =================
             { id: 'fish', cat: 'ocean', name: 'Happy Fish', icon: '🐠', draw: (ctx) => {
                 G.setup(ctx);
                 G.poly(ctx, [[515, 300], [645, 195], [645, 405]]);
@@ -625,9 +684,7 @@
             }},
             { id: 'whale', cat: 'ocean', name: 'Blue Whale', icon: '🐳', draw: (ctx) => {
                 G.setup(ctx);
-                // Water spout
                 G.ellipse(ctx, 365, 135, 16, 48, -0.35); G.ellipse(ctx, 415, 135, 16, 48, 0.35);
-                // Whale body
                 ctx.beginPath();
                 ctx.moveTo(155, 345);
                 ctx.bezierCurveTo(155, 215, 465, 185, 555, 345);
@@ -660,7 +717,6 @@
             }},
             { id: 'octopus', cat: 'ocean', name: 'Octopus', icon: '🐙', draw: (ctx) => {
                 G.setup(ctx);
-                // 6 curvy arms
                 [-140, -85, -30, 30, 85, 140].forEach((dx, i) => {
                     G.ellipse(ctx, 400 + dx, 445 + (i % 2) * 15, 24, 85, dx * 0.003);
                 });
@@ -669,14 +725,11 @@
             }},
             { id: 'crab', cat: 'ocean', name: 'Snappy Crab', icon: '🦀', draw: (ctx) => {
                 G.setup(ctx);
-                // Big Claws
                 G.circle(ctx, 235, 185, 54); G.circle(ctx, 565, 185, 54);
                 G.roundRect(ctx, 255, 225, 24, 75, 10); G.roundRect(ctx, 521, 225, 24, 75, 10);
-                // Legs
                 [-1, 1].forEach(dir => {
                     [355, 395, 435].forEach(y => G.roundRect(ctx, 400 + dir * 135 - (dir < 0 ? 65 : 0), y, 65, 20, 10));
                 });
-                // Shell
                 G.ellipse(ctx, 400, 365, 155, 105);
                 G.cuteFace(ctx, 400, 355, 45, -14, 24, 11);
             }},
@@ -687,10 +740,8 @@
             }},
             { id: 'turtle', cat: 'ocean', name: 'Sea Turtle', icon: '🐢', draw: (ctx) => {
                 G.setup(ctx);
-                // Head & Flippers
                 G.ellipse(ctx, 205, 335, 56, 44);
                 G.ellipse(ctx, 315, 435, 34, 72, 0.35); G.ellipse(ctx, 485, 435, 34, 72, -0.35);
-                // Domed Shell
                 ctx.beginPath();
                 ctx.arc(415, 355, 155, Math.PI, 0);
                 ctx.closePath();
@@ -774,8 +825,21 @@
                 G.circle(ctx, 275, 315, 68);
                 G.cuteFace(ctx, 275, 315, 22, -10, 16, 9);
             }},
+            { id: 'seashell', cat: 'ocean', name: 'Sea Shell', icon: '🐚', draw: (ctx) => {
+                G.setup(ctx);
+                ctx.beginPath(); ctx.arc(400, 355, 185, Math.PI, 0); ctx.closePath(); ctx.stroke();
+                G.roundRect(ctx, 315, 355, 170, 58, 22);
+                G.ellipse(ctx, 400, 265, 48, 95);
+            }},
+            { id: 'clownfish', cat: 'ocean', name: 'Clownfish', icon: '🐡', draw: (ctx) => {
+                G.setup(ctx);
+                G.poly(ctx, [[525, 300], [645, 215], [645, 385]]);
+                G.circle(ctx, 385, 300, 145);
+                G.roundRect(ctx, 365, 160, 38, 280, 14);
+                G.cuteFace(ctx, 295, 290, 22, -10, 16, 10);
+            }},
 
-            // ================= 3. DINOS & FANTASY (16) =================
+            // ================= 3. DINOS & MAGIC (20) =================
             { id: 'dino', cat: 'dinos', name: 'Brontosaurus', icon: '🦕', draw: (ctx) => {
                 G.setup(ctx);
                 G.ellipse(ctx, 365, 415, 145, 95);
@@ -824,15 +888,12 @@
                 G.setup(ctx);
                 G.circle(ctx, 400, 225, 78);
                 G.cuteFace(ctx, 400, 225, 26, -10, 18, 10);
-                // Cracked egg bottom
                 G.poly(ctx, [[265, 295], [315, 335], [365, 295], [400, 340], [435, 295], [485, 335], [535, 295], [515, 495], [285, 495]]);
             }},
             { id: 'unicorn', cat: 'dinos', name: 'Magic Unicorn', icon: '🦄', draw: (ctx) => {
                 G.setup(ctx);
-                // Spiral Horn
                 G.poly(ctx, [[375, 145], [400, 45], [425, 145]]);
                 G.animalBase(ctx, { earType: 'pointy', tail: 'long' });
-                // Rainbow mane puffs
                 G.circle(ctx, 285, 195, 32); G.circle(ctx, 275, 245, 32);
             }},
             { id: 'dragon', cat: 'dinos', name: 'Friendly Dragon', icon: '🐲', draw: (ctx) => {
@@ -843,12 +904,10 @@
             }},
             { id: 'castle', cat: 'dinos', name: 'Fairytale Castle', icon: '🏰', draw: (ctx) => {
                 G.setup(ctx);
-                // Left, Center, Right Towers
                 G.roundRect(ctx, 185, 235, 95, 295, 8); G.poly(ctx, [[170, 235], [232, 135], [295, 235]]);
                 G.roundRect(ctx, 520, 235, 95, 295, 8); G.poly(ctx, [[505, 235], [567, 135], [630, 235]]);
                 G.roundRect(ctx, 280, 285, 240, 245, 8);
                 G.roundRect(ctx, 345, 175, 110, 110, 8); G.poly(ctx, [[330, 175], [400, 85], [470, 175]]);
-                // Arched Gate
                 ctx.beginPath(); ctx.moveTo(355, 530); ctx.lineTo(355, 415); ctx.arc(400, 415, 45, Math.PI, 0); ctx.lineTo(445, 530); ctx.closePath(); ctx.stroke();
             }},
             { id: 'crown', cat: 'dinos', name: 'Royal Crown', icon: '👑', draw: (ctx) => {
@@ -883,7 +942,7 @@
                 G.roundRect(ctx, 255, 145, 290, 325, 95);
                 G.roundRect(ctx, 305, 465, 55, 75, 20); G.roundRect(ctx, 440, 465, 55, 75, 20);
                 G.circle(ctx, 400, 245, 48);
-                ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(400, 245, 18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(400, 245, 18, 0, Math.PI * 2); ctx.fill();
                 G.roundRect(ctx, 325, 335, 150, 56, 28);
             }},
             { id: 'ghost', cat: 'dinos', name: 'Friendly Ghost', icon: '👻', draw: (ctx) => {
@@ -904,8 +963,30 @@
                 G.ellipse(ctx, 400, 445, 235, 52);
                 G.star(ctx, 400, 315, 48, 22, 5);
             }},
+            { id: 'crystalball', cat: 'dinos', name: 'Magic Crystal', icon: '🔮', draw: (ctx) => {
+                G.setup(ctx);
+                G.circle(ctx, 400, 275, 155);
+                G.poly(ctx, [[275, 415], [525, 415], [555, 505], [245, 505]]);
+                G.star(ctx, 400, 275, 58, 26, 5);
+            }},
+            { id: 'shield', cat: 'dinos', name: 'Knight Shield', icon: '🛡️', draw: (ctx) => {
+                G.setup(ctx);
+                G.poly(ctx, [[235, 135], [565, 135], [545, 365], [400, 525], [255, 365]]);
+                G.star(ctx, 400, 295, 72, 32, 5);
+            }},
+            { id: 'treasure', cat: 'dinos', name: 'Treasure Chest', icon: '💎', draw: (ctx) => {
+                G.setup(ctx);
+                ctx.beginPath(); ctx.arc(400, 285, 165, Math.PI, 0); ctx.closePath(); ctx.stroke();
+                G.roundRect(ctx, 235, 285, 330, 215, 16);
+                G.roundRect(ctx, 365, 255, 70, 75, 12);
+            }},
+            { id: 'gem', cat: 'dinos', name: 'Sparkly Diamond', icon: '💠', draw: (ctx) => {
+                G.setup(ctx);
+                G.poly(ctx, [[275, 165], [525, 165], [615, 275], [400, 515], [185, 275]]);
+                ctx.beginPath(); ctx.moveTo(185, 275); ctx.lineTo(615, 275); ctx.stroke();
+            }},
 
-            // ================= 4. VEHICLES & SPACE (18) =================
+            // ================= 4. CARS & SPACE (20) =================
             { id: 'rocket', cat: 'vehicles', name: 'Space Rocket', icon: '🚀', draw: (ctx) => {
                 G.setup(ctx);
                 G.poly(ctx, [[325, 355], [245, 475], [335, 445]]);
@@ -1033,8 +1114,21 @@
                 G.ellipse(ctx, 400, 245, 78, 155);
                 G.roundRect(ctx, 345, 435, 110, 85, 16);
             }},
+            { id: 'bicycle', cat: 'vehicles', name: 'Cool Bicycle', icon: '🚲', draw: (ctx) => {
+                G.setup(ctx);
+                G.circle(ctx, 245, 415, 85); G.circle(ctx, 555, 415, 85);
+                G.poly(ctx, [[245, 415], [375, 295], [515, 295], [400, 415]]);
+                G.roundRect(ctx, 345, 255, 65, 22, 10);
+            }},
+            { id: 'dumper', cat: 'vehicles', name: 'Dump Truck', icon: '🚚', draw: (ctx) => {
+                G.setup(ctx);
+                G.poly(ctx, [[345, 205], [635, 205], [605, 365], [345, 365]]);
+                G.roundRect(ctx, 185, 255, 155, 175, 22);
+                G.roundRect(ctx, 345, 365, 275, 65, 14);
+                G.circle(ctx, 265, 445, 52); G.circle(ctx, 535, 445, 52);
+            }},
 
-            // ================= 5. FOOD & TREATS (18) =================
+            // ================= 5. YUMMY FOOD (20) =================
             { id: 'icecream', cat: 'food', name: 'Ice Cream Cone', icon: '🍦', draw: (ctx) => {
                 G.setup(ctx);
                 G.circle(ctx, 400, 125, 24);
@@ -1146,8 +1240,20 @@
                 G.roundRect(ctx, 345, 335, 110, 195, 28);
                 [[285, 285], [345, 215], [455, 215], [515, 285], [400, 265]].forEach(([x, y]) => G.circle(ctx, x, y, 76));
             }},
+            { id: 'cherries', cat: 'food', name: 'Twin Cherries', icon: '🍒', draw: (ctx) => {
+                G.setup(ctx);
+                G.poly(ctx, [[400, 135], [315, 335], [340, 335], [400, 175], [460, 335], [485, 335]]);
+                G.circle(ctx, 315, 385, 76); G.circle(ctx, 485, 385, 76);
+            }},
+            { id: 'pancakes', cat: 'food', name: 'Yummy Pancakes', icon: '🥞', draw: (ctx) => {
+                G.setup(ctx);
+                G.roundRect(ctx, 215, 415, 370, 56, 28);
+                G.roundRect(ctx, 235, 355, 330, 56, 28);
+                G.roundRect(ctx, 255, 295, 290, 56, 28);
+                G.roundRect(ctx, 355, 250, 90, 42, 12);
+            }},
 
-            // ================= 6. NATURE & FUN (26) =================
+            // ================= 6. NATURE & FUN (20) =================
             { id: 'house', cat: 'nature', name: 'Cozy House', icon: '🏠', draw: (ctx) => {
                 G.setup(ctx);
                 G.roundRect(ctx, 225, 275, 350, 255, 12);
@@ -1217,17 +1323,6 @@
                 G.roundRect(ctx, 355, 335, 90, 205, 16);
                 [[285, 285], [335, 185], [465, 185], [515, 285], [400, 245]].forEach(([x, y]) => G.circle(ctx, x, y, 92));
             }},
-            { id: 'acorn', cat: 'nature', name: 'Oak Acorn', icon: '🌰', draw: (ctx) => {
-                G.setup(ctx);
-                G.roundRect(ctx, 384, 95, 32, 65, 12);
-                G.ellipse(ctx, 400, 355, 125, 155);
-                G.roundRect(ctx, 255, 155, 290, 85, 42);
-            }},
-            { id: 'leaf', cat: 'nature', name: 'Maple Leaf', icon: '🍁', draw: (ctx) => {
-                G.setup(ctx);
-                G.roundRect(ctx, 386, 415, 28, 125, 14);
-                G.star(ctx, 400, 285, 185, 95, 7);
-            }},
             { id: 'snowman', cat: 'nature', name: 'Frosty Snowman', icon: '⛄', draw: (ctx) => {
                 G.setup(ctx);
                 G.circle(ctx, 400, 425, 118);
@@ -1285,12 +1380,6 @@
                 G.circle(ctx, 400, 445, 115);
                 G.circle(ctx, 400, 375, 42);
             }},
-            { id: 'drum', cat: 'nature', name: 'Marching Drum', icon: '🥁', draw: (ctx) => {
-                G.setup(ctx);
-                G.roundRect(ctx, 235, 225, 330, 245, 24);
-                G.ellipse(ctx, 400, 225, 165, 46);
-                G.poly(ctx, [[255, 265], [325, 465], [400, 265], [475, 465], [545, 265]]);
-            }},
             { id: 'soccer', cat: 'nature', name: 'Soccer Ball', icon: '⚽', draw: (ctx) => {
                 G.setup(ctx);
                 G.circle(ctx, 400, 305, 195);
@@ -1304,41 +1393,24 @@
                 G.roundRect(ctx, 372, 360, 56, 95, 10);
                 G.roundRect(ctx, 295, 455, 210, 68, 16);
                 G.star(ctx, 400, 245, 56, 24, 5);
-            }},
-            { id: 'kite', cat: 'nature', name: 'Flying Kite', icon: '🪁', draw: (ctx) => {
-                G.setup(ctx);
-                G.poly(ctx, [[400, 85], [555, 265], [400, 445], [245, 265]]);
-                ctx.beginPath(); ctx.moveTo(400, 85); ctx.lineTo(400, 445); ctx.moveTo(245, 265); ctx.lineTo(555, 265); ctx.stroke();
-                G.poly(ctx, [[400, 445], [355, 535], [445, 535]]);
-            }},
-            { id: 'umbrella', cat: 'nature', name: 'Rain Umbrella', icon: '☂️', draw: (ctx) => {
-                G.setup(ctx);
-                G.roundRect(ctx, 386, 315, 28, 215, 14);
-                ctx.beginPath(); ctx.arc(400, 315, 195, Math.PI, 0); ctx.closePath(); ctx.stroke();
-            }},
-            { id: 'snowman2', cat: 'nature', name: 'Yummy Donut Stack', icon: '🍩', draw: (ctx) => {
-                G.setup(ctx);
-                G.roundRect(ctx, 235, 385, 330, 85, 42);
-                G.roundRect(ctx, 265, 295, 270, 85, 42);
-                G.roundRect(ctx, 295, 205, 210, 85, 42);
-                G.circle(ctx, 400, 165, 34);
             }}
         ];
 
         // ==========================================
-        // 3. APPLICATION STATE & DOM REFERENCES
+        // 5. APPLICATION STATE & DOM REFERENCES
         // ==========================================
         const state = {
             currentColor: COLORS[0].hex,
             currentTool: 'brush', // 'brush' | 'bucket' | 'eraser'
             brushSize: 20,
-            currentTemplate: TEMPLATES[1], // Start on cute Kitty Cat coloring page
+            currentPageIndex: 1, // Start on Kitty Cat (index 1)
             activeCategory: 'all',
             isDrawing: false,
             lastX: 0,
             lastY: 0,
             undoStack: [],
-            maxUndo: 15
+            maxUndo: 15,
+            galleryRenderToken: 0
         };
 
         const wrapper = document.getElementById('canvas-wrapper');
@@ -1348,19 +1420,23 @@
         const paintCtx = paintCanvas.getContext('2d', { willReadFrequently: true });
         const outlineCtx = outlineCanvas.getContext('2d', { willReadFrequently: true });
 
+        function getCurrentTemplate() {
+            return TEMPLATES[state.currentPageIndex] || TEMPLATES[0];
+        }
+
         // ==========================================
-        // 4. INITIALIZE UI CONTROLS & GALLERY
+        // 6. INITIALIZE UI CONTROLS & GALLERY
         // ==========================================
         function initUI() {
             document.getElementById('total-count-badge').textContent = TEMPLATES.length;
-
-            // Build Quick Template Strip (First 14 + active highlight)
+            updateCurrentPageBadge();
             renderQuickStrip();
 
             // Build Big Round Color Buttons
             const paletteEl = document.getElementById('color-palette');
             COLORS.forEach((col, idx) => {
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = `color-btn w-9 h-9 sm:w-11 sm:h-11 rounded-full border-4 border-white shadow-md ${idx === 0 ? 'active' : ''}`;
                 btn.style.backgroundColor = col.hex;
                 btn.setAttribute('aria-label', col.name);
@@ -1382,8 +1458,24 @@
             });
 
             // Gallery Modal Controls
-            document.getElementById('open-gallery-btn').addEventListener('click', openGalleryModal);
-            document.getElementById('close-gallery-btn').addEventListener('click', closeGalleryModal);
+            const galleryModal = document.getElementById('galleryModal');
+            document.getElementById('open-gallery-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                openGalleryModal();
+            });
+            document.getElementById('close-gallery-btn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeGalleryModal();
+            });
+
+            // Close gallery ONLY when tapping the dark outer backdrop directly
+            galleryModal.addEventListener('click', (e) => {
+                if (e.target === galleryModal) {
+                    closeGalleryModal();
+                }
+            });
+
+            // Prev / Next Page Buttons
             document.getElementById('prev-page-btn').addEventListener('click', () => stepTemplate(-1));
             document.getElementById('next-page-btn').addEventListener('click', () => stepTemplate(1));
 
@@ -1394,16 +1486,24 @@
                     ? TEMPLATES.length
                     : TEMPLATES.filter(t => t.cat === cat.id || t.id === 'blank').length;
                 const btn = document.createElement('button');
-                btn.className = `tool-btn shrink-0 rounded-2xl px-3.5 py-2 border-2 font-bold text-sm flex items-center gap-1.5 ${cat.id === state.activeCategory ? 'active bg-blue-500 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-200'}`;
+                btn.type = 'button';
+                btn.className = `cat-tab tool-btn shrink-0 rounded-2xl px-3.5 py-2 border-2 font-bold text-sm flex items-center gap-1.5 ${cat.id === state.activeCategory ? 'active bg-blue-500 text-white border-blue-700' : 'bg-white text-slate-700 border-slate-200'}`;
                 btn.dataset.catId = cat.id;
-                btn.innerHTML = `<span class="text-lg">${cat.icon}</span><span>${cat.name} (${count})</span>`;
-                btn.addEventListener('click', () => {
+                btn.innerHTML = `<span class="text-lg pointer-events-none">${cat.icon}</span><span class="pointer-events-none">${cat.name} (${count})</span>`;
+
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     sounds.playPop(540, 0.07);
                     state.activeCategory = cat.id;
-                    document.querySelectorAll('#gallery-categories button').forEach(b => b.classList.remove('active'));
-                    btn.classList.add('active');
+                    document.querySelectorAll('#gallery-categories .cat-tab').forEach(b => {
+                        b.classList.remove('active', 'bg-blue-500', 'text-white', 'border-blue-700');
+                        b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+                    });
+                    btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+                    btn.classList.add('active', 'bg-blue-500', 'text-white', 'border-blue-700');
                     renderGalleryGrid();
                 });
+
                 catContainer.appendChild(btn);
             });
 
@@ -1463,35 +1563,46 @@
             });
         }
 
+        function updateCurrentPageBadge() {
+            const tpl = getCurrentTemplate();
+            document.getElementById('current-page-icon').textContent = tpl.icon;
+            document.getElementById('current-page-name').textContent = tpl.name;
+            document.getElementById('current-page-num').textContent = `(${state.currentPageIndex + 1}/${TEMPLATES.length})`;
+        }
+
         function renderQuickStrip() {
             const templateBar = document.getElementById('template-bar');
             templateBar.innerHTML = '';
-            const curIdx = TEMPLATES.findIndex(t => t.id === state.currentTemplate.id);
-            const sliceStart = Math.max(0, Math.min(curIdx - 2, TEMPLATES.length - 12));
-            const visibleSlice = [TEMPLATES[0], ...TEMPLATES.slice(Math.max(1, sliceStart), Math.max(1, sliceStart) + 12)];
+            const curIdx = state.currentPageIndex;
+            const sliceStart = Math.max(1, Math.min(curIdx - 1, TEMPLATES.length - 8));
+            const visibleIndices = [0];
+            for (let i = sliceStart; i < Math.min(TEMPLATES.length, sliceStart + 8); i++) {
+                visibleIndices.push(i);
+            }
 
-            visibleSlice.forEach(tpl => {
-                const isActive = tpl.id === state.currentTemplate.id;
+            visibleIndices.forEach(idx => {
+                const tpl = TEMPLATES[idx];
+                const isActive = idx === state.currentPageIndex;
                 const btn = document.createElement('button');
+                btn.type = 'button';
                 btn.className = `template-card shrink-0 bg-white hover:bg-amber-50 border-2 border-slate-200 rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 ${isActive ? 'active' : ''}`;
                 btn.innerHTML = `
-                    <span class="text-xl sm:text-2xl leading-none">${tpl.icon}</span>
-                    <span class="text-xs sm:text-sm font-bold text-slate-700 whitespace-nowrap">${tpl.name}</span>
+                    <span class="text-lg leading-none pointer-events-none">${tpl.icon}</span>
+                    <span class="text-xs font-bold text-slate-700 whitespace-nowrap pointer-events-none">${tpl.name}</span>
                 `;
-                btn.addEventListener('click', () => selectTemplate(tpl));
+                btn.addEventListener('click', () => selectTemplateByIndex(idx));
                 templateBar.appendChild(btn);
             });
         }
 
         function stepTemplate(delta) {
-            const curIdx = TEMPLATES.findIndex(t => t.id === state.currentTemplate.id);
-            const nextIdx = (curIdx + delta + TEMPLATES.length) % TEMPLATES.length;
-            selectTemplate(TEMPLATES[nextIdx]);
+            const nextIdx = (state.currentPageIndex + delta + TEMPLATES.length) % TEMPLATES.length;
+            selectTemplateByIndex(nextIdx, true);
         }
 
         function openGalleryModal() {
             sounds.playPop(580, 0.08);
-            const modal = document.getElementById('gallery-modal');
+            const modal = document.getElementById('galleryModal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             renderGalleryGrid();
@@ -1499,63 +1610,97 @@
 
         function closeGalleryModal() {
             sounds.playPop(420, 0.06);
-            const modal = document.getElementById('gallery-modal');
+            const modal = document.getElementById('galleryModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         }
 
+        /**
+         * Renders all matching coloring page cards with chunked non-blocking canvas thumbnail drawing
+         * so opening 121 pages is instantaneous and 100% clickable on all devices.
+         */
         function renderGalleryGrid() {
             const grid = document.getElementById('gallery-grid');
             grid.innerHTML = '';
+            grid.scrollTop = 0;
 
-            const filtered = state.activeCategory === 'all'
-                ? TEMPLATES
-                : TEMPLATES.filter(t => t.cat === state.activeCategory || t.id === 'blank');
+            const renderToken = ++state.galleryRenderToken;
 
-            filtered.forEach(tpl => {
-                const isSelected = tpl.id === state.currentTemplate.id;
+            const items = [];
+            TEMPLATES.forEach((tpl, realIndex) => {
+                if (state.activeCategory === 'all' || tpl.cat === state.activeCategory || tpl.id === 'blank') {
+                    items.push({ tpl, realIndex });
+                }
+            });
+
+            const pendingThumbnails = [];
+
+            items.forEach(({ tpl, realIndex }) => {
+                const isSelected = realIndex === state.currentPageIndex;
                 const card = document.createElement('button');
-                card.className = `template-card bg-white hover:bg-amber-50 border-3 rounded-3xl p-2.5 flex flex-col items-center gap-1.5 text-center ${isSelected ? 'active border-amber-400 bg-amber-50' : 'border-slate-200'}`;
+                card.type = 'button';
+                card.className = `gallery-card bg-white hover:bg-amber-50 border-2 rounded-3xl p-2.5 flex flex-col items-center gap-1.5 text-center ${isSelected ? 'active border-amber-400 bg-amber-50' : 'border-slate-200'}`;
 
-                // Live miniature black-and-white canvas thumbnail so 5-year-olds see the exact picture!
                 const thumb = document.createElement('canvas');
                 thumb.width = 160;
                 thumb.height = 120;
-                thumb.className = 'w-full aspect-[4/3] bg-white rounded-2xl border border-slate-100';
-                const tCtx = thumb.getContext('2d');
-                tCtx.fillStyle = '#FFFFFF';
-                tCtx.fillRect(0, 0, 160, 120);
-                if (tpl.id === 'blank') {
-                    tCtx.fillStyle = '#94A3B8';
-                    tCtx.font = 'bold 28px Fredoka, sans-serif';
-                    tCtx.textAlign = 'center';
-                    tCtx.fillText('✨ Draw!', 80, 68);
-                } else {
-                    tCtx.save();
-                    tCtx.scale(160 / 800, 120 / 600);
-                    tpl.draw(tCtx);
-                    tCtx.restore();
-                }
+                thumb.className = 'w-full aspect-[4/3] bg-white rounded-2xl border border-slate-100 pointer-events-none';
 
                 const label = document.createElement('div');
-                label.className = 'w-full flex items-center justify-center gap-1 text-xs sm:text-sm font-bold text-slate-700 truncate';
+                label.className = 'w-full flex items-center justify-center gap-1 text-xs sm:text-sm font-bold text-slate-700 truncate pointer-events-none';
                 label.innerHTML = `<span>${tpl.icon}</span><span class="truncate">${tpl.name}</span>`;
 
                 card.appendChild(thumb);
                 card.appendChild(label);
 
-                card.addEventListener('click', () => {
+                // Direct reliable click handler for both mouse and touchscreens
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     closeGalleryModal();
-                    selectTemplate(tpl);
+                    selectTemplateByIndex(realIndex, true);
                 });
 
                 grid.appendChild(card);
+                pendingThumbnails.push({ thumb, tpl });
             });
+
+            // Draw thumbnail outlines in fast non-blocking batches of 20
+            let cursor = 0;
+            function drawBatch() {
+                if (renderToken !== state.galleryRenderToken) return;
+                const end = Math.min(cursor + 20, pendingThumbnails.length);
+                for (; cursor < end; cursor++) {
+                    const { thumb, tpl } = pendingThumbnails[cursor];
+                    try {
+                        const tCtx = thumb.getContext('2d');
+                        tCtx.fillStyle = '#FFFFFF';
+                        tCtx.fillRect(0, 0, 160, 120);
+                        if (tpl.id === 'blank') {
+                            tCtx.fillStyle = '#64748B';
+                            tCtx.font = 'bold 24px Fredoka, sans-serif';
+                            tCtx.textAlign = 'center';
+                            tCtx.fillText('✨ Draw!', 80, 68);
+                        } else {
+                            tCtx.save();
+                            tCtx.scale(160 / 800, 120 / 600);
+                            tpl.draw(tCtx);
+                            tCtx.restore();
+                        }
+                    } catch (err) {
+                        // Even if a thumbnail fails, card remains visible and clickable
+                        console.warn('Thumbnail render issue for:', tpl.id, err);
+                    }
+                }
+                if (cursor < pendingThumbnails.length) {
+                    requestAnimationFrame(drawBatch);
+                }
+            }
+            requestAnimationFrame(drawBatch);
         }
 
         function setActiveTool(toolName, clickedBtn = null) {
             state.currentTool = toolName;
-            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('aside .tool-btn').forEach(b => b.classList.remove('active'));
 
             if (clickedBtn) {
                 clickedBtn.classList.add('active');
@@ -1570,14 +1715,13 @@
         }
 
         // ==========================================
-        // 5. RESPONSIVE CANVAS SIZING & RENDERING
+        // 7. RESPONSIVE CANVAS SIZING & RENDERING
         // ==========================================
         function resizeCanvases(preserveDrawing = true) {
             const rect = container.getBoundingClientRect();
             const availW = Math.max(260, rect.width - 12);
             const availH = Math.max(220, rect.height - 12);
 
-            // Maintain a friendly 4:3 coloring page aspect ratio that fits cleanly inside container
             const targetRatio = 4 / 3;
             let finalW = availW;
             let finalH = availW / targetRatio;
@@ -1590,7 +1734,6 @@
             finalW = Math.floor(finalW);
             finalH = Math.floor(finalH);
 
-            // Snapshot existing paint layer before changing canvas dimensions
             let tempCanvas = null;
             if (preserveDrawing && paintCanvas.width > 0 && paintCanvas.height > 0) {
                 tempCanvas = document.createElement('canvas');
@@ -1607,7 +1750,6 @@
             outlineCanvas.width = finalW;
             outlineCanvas.height = finalH;
 
-            // Fill paint background with pure white so exported PNGs have a clean white paper base
             paintCtx.fillStyle = '#FFFFFF';
             paintCtx.fillRect(0, 0, finalW, finalH);
 
@@ -1623,13 +1765,17 @@
             const h = outlineCanvas.height;
             outlineCtx.clearRect(0, 0, w, h);
 
-            if (!state.currentTemplate) return;
+            const tpl = getCurrentTemplate();
+            if (!tpl) return;
 
-            outlineCtx.save();
-            // Scale normalized 800x600 artwork smoothly to current canvas resolution
-            outlineCtx.scale(w / 800, h / 600);
-            state.currentTemplate.draw(outlineCtx);
-            outlineCtx.restore();
+            try {
+                outlineCtx.save();
+                outlineCtx.scale(w / 800, h / 600);
+                tpl.draw(outlineCtx);
+                outlineCtx.restore();
+            } catch (err) {
+                console.error('Error rendering outline:', tpl.id, err);
+            }
         }
 
         function clearPaintLayer() {
@@ -1637,37 +1783,37 @@
             paintCtx.fillRect(0, 0, paintCanvas.width, paintCanvas.height);
         }
 
-        function selectTemplate(tpl, btnEl) {
-        function selectTemplate(tpl) {
-            if (state.currentTemplate.id === tpl.id) return;
-            sounds.playSparkle();
+        function selectTemplateByIndex(newIndex, immediate = false) {
+            if (newIndex < 0 || newIndex >= TEMPLATES.length) return;
+            const tpl = TEMPLATES[newIndex];
 
-            const switchPage = () => {
-                state.currentTemplate = tpl;
+            const applyPageSwitch = () => {
+                state.currentPageIndex = newIndex;
+                updateCurrentPageBadge();
                 renderQuickStrip();
                 state.undoStack = [];
                 updateUndoButton();
                 clearPaintLayer();
                 renderOutline();
+                sounds.playSparkle();
             };
 
-            // If user already drew on the page, ask politely before switching pages
-            if (state.undoStack.length > 0) {
+            if (!immediate && state.currentPageIndex !== newIndex && state.undoStack.length > 0) {
                 showKidModal({
                     emoji: tpl.icon,
                     title: `Color ${tpl.name}?`,
                     message: 'Switching pages will start a brand new picture!',
-                    confirmText: 'Let\'s Go! 🎨',
+                    confirmText: "Let's Go! 🎨",
                     cancelText: 'Stay Here ✋',
-                    onConfirm: switchPage
+                    onConfirm: applyPageSwitch
                 });
             } else {
-                switchPage();
+                applyPageSwitch();
             }
         }
 
         // ==========================================
-        // 6. UNDO SYSTEM
+        // 8. UNDO SYSTEM
         // ==========================================
         function saveUndoState() {
             if (state.undoStack.length >= state.maxUndo) {
@@ -1691,12 +1837,12 @@
         }
 
         // ==========================================
-        // 7. SMOOTH TOUCH & MOUSE DRAWING ENGINE
+        // 9. SMOOTH TOUCH & MOUSE DRAWING ENGINE
         // ==========================================
         function getPointerPos(e) {
             const rect = paintCanvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
             return {
                 x: (clientX - rect.left) * (paintCanvas.width / rect.width),
                 y: (clientY - rect.top) * (paintCanvas.height / rect.height)
@@ -1719,7 +1865,6 @@
             state.lastX = pos.x;
             state.lastY = pos.y;
 
-            // Draw initial dot on tap
             drawStrokeSegment(pos.x, pos.y, pos.x, pos.y);
             sounds.playPop(state.currentTool === 'eraser' ? 320 : 500, 0.04);
         }
@@ -1738,7 +1883,6 @@
         }
 
         function drawStrokeSegment(x1, y1, x2, y2) {
-            // Scale brush size gently relative to canvas width so it feels consistent on phone & desktop
             const scaleFactor = paintCanvas.width / 800;
             const radius = Math.max(4, state.brushSize * scaleFactor);
 
@@ -1755,7 +1899,6 @@
             paintCtx.restore();
         }
 
-        // Bind unified Mouse & Touch Events on the paint canvas
         paintCanvas.addEventListener('mousedown', startPointerAction);
         paintCanvas.addEventListener('mousemove', movePointerAction);
         window.addEventListener('mouseup', endPointerAction);
@@ -1765,7 +1908,7 @@
         window.addEventListener('touchend', endPointerAction);
 
         // ==========================================
-        // 8. MAGIC BUCKET FLOOD FILL (Respects Outlines!)
+        // 10. MAGIC BUCKET FLOOD FILL (Respects Outlines!)
         // ==========================================
         function hexToRgb(hex) {
             const clean = hex.replace('#', '');
@@ -1776,11 +1919,6 @@
             };
         }
 
-        /**
-         * Boundary-aware scanline flood fill:
-         * Checks BOTH existing paint colors AND the black outline canvas alpha channel
-         * so tapping inside a sun ray, dino spot, or house window fills ONLY that shape!
-         */
         function magicBucketFill(startX, startY, fillHex) {
             const w = paintCanvas.width;
             const h = paintCanvas.height;
@@ -1792,7 +1930,6 @@
             const oData = outlineImg.data;
 
             const startIdx = (startY * w + startX) * 4;
-            // Don't fill if user tapped directly on a thick black outline
             if (oData[startIdx + 3] > 140) return;
 
             const targetR = pData[startIdx];
@@ -1801,7 +1938,6 @@
 
             const fillRgb = hexToRgb(fillHex);
 
-            // Avoid redundant work if tapped area is already the exact same color
             if (
                 Math.abs(targetR - fillRgb.r) < 5 &&
                 Math.abs(targetG - fillRgb.g) < 5 &&
@@ -1815,7 +1951,6 @@
             const tolerance = 35;
 
             const matchesTarget = (pixelIdx) => {
-                // Stop at black coloring book lines
                 if (oData[pixelIdx + 3] > 110) return false;
                 const dr = Math.abs(pData[pixelIdx] - targetR);
                 const dg = Math.abs(pData[pixelIdx + 1] - targetG);
@@ -1827,7 +1962,6 @@
                 const [x, y] = stack.pop();
                 let currX = x;
 
-                // Move left to find boundary
                 while (currX >= 0 && !visited[y * w + currX] && matchesTarget((y * w + currX) * 4)) {
                     currX--;
                 }
@@ -1846,7 +1980,6 @@
                     pData[idx + 2] = fillRgb.b;
                     pData[idx + 3] = 255;
 
-                    // Check pixel above
                     if (y > 0) {
                         const abovePos = (y - 1) * w + currX;
                         const aboveMatch = !visited[abovePos] && matchesTarget(abovePos * 4);
@@ -1858,7 +1991,6 @@
                         }
                     }
 
-                    // Check pixel below
                     if (y < h - 1) {
                         const belowPos = (y + 1) * w + currX;
                         const belowMatch = !visited[belowPos] && matchesTarget(belowPos * 4);
@@ -1875,14 +2007,6 @@
             }
 
             paintCtx.putImageData(paintImg, 0, 0);
-
-            // Subtle 1px bleed under the anti-aliased outline edge so there are zero white halos
-            paintCtx.save();
-            paintCtx.globalCompositeOperation = 'source-over';
-            paintCtx.drawImage(outlineCanvas, 0, 0);
-            // Replace drawn black pixels on paint layer with fill color only where outline exists
-            paintCtx.restore();
-            // Actually keep paint layer pure color by dilating filled pixels 1px under outline
             dilateUnderOutline(visited, w, h, fillRgb);
         }
 
@@ -1896,7 +2020,6 @@
                 for (let x = 1; x < w - 1; x++) {
                     const pos = y * w + x;
                     if (visited[pos]) continue;
-                    // If this pixel is part of the anti-aliased outline edge and neighbors a filled pixel
                     if (oData[pos * 4 + 3] > 20) {
                         if (
                             visited[pos - 1] ||
@@ -1917,7 +2040,7 @@
         }
 
         // ==========================================
-        // 9. SAVE COMBINED ARTWORK AS PNG
+        // 11. SAVE COMBINED ARTWORK AS PNG
         // ==========================================
         function handleSavePicture() {
             sounds.playSparkle();
@@ -1927,20 +2050,17 @@
             exportCanvas.height = paintCanvas.height;
             const exportCtx = exportCanvas.getContext('2d');
 
-            // 1. Draw colored paint layer
             exportCtx.drawImage(paintCanvas, 0, 0);
-            // 2. Draw crisp black outlines on top
             exportCtx.drawImage(outlineCanvas, 0, 0);
 
+            const tpl = getCurrentTemplate();
             const link = document.createElement('a');
-            const fileName = `my-${state.currentTemplate.id}-drawing.png`;
-            link.download = fileName;
+            link.download = `my-${tpl.id}-drawing.png`;
             link.href = exportCanvas.toDataURL('image/png');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
 
-            // Show cheerful confirmation toast/modal
             showKidModal({
                 emoji: '🌟',
                 title: 'Picture Saved!',
@@ -1952,7 +2072,7 @@
         }
 
         // ==========================================
-        // 10. KID-FRIENDLY CUSTOM MODAL DIALOG
+        // 12. KID-FRIENDLY CUSTOM MODAL DIALOG
         // ==========================================
         function showKidModal({ emoji, title, message, confirmText, cancelText, hideCancel = false, onConfirm }) {
             const modal = document.getElementById('kid-modal');
@@ -1996,7 +2116,7 @@
         }
 
         // ==========================================
-        // 11. BOOTSTRAP ON WINDOW LOAD
+        // 13. BOOTSTRAP ON WINDOW LOAD
         // ==========================================
         window.addEventListener('load', () => {
             initUI();
