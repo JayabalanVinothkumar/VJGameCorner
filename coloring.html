@@ -101,6 +101,15 @@
             touch-action: pan-y;
             -webkit-overflow-scrolling: touch;
         }
+
+        /* iOS-style glass, matching the rest of the Game Corner */
+        body { background: radial-gradient(circle at 10% 0%, #f9a8d4, transparent 55%), radial-gradient(circle at 100% 40%, #c4b5fd, transparent 55%), radial-gradient(circle at 20% 100%, #fdba74, transparent 55%), #fdf0f8; }
+        header, main > aside, footer {
+            background: rgba(255,255,255,0.46) !important;
+            -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.75) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 30px rgba(40,30,90,0.16) !important;
+        }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col justify-between p-2 sm:p-3 md:p-4">
