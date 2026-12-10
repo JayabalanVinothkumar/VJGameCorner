@@ -1,0 +1,10 @@
+{
+  "name": "VJ Game Corner",
+  "short_name": "Games",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FEF9C3",
+  "theme_color": "#E0F2FE",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
