@@ -171,10 +171,115 @@
     begin();
   }});
 
+  App.add({ who: 'aara', id: 'puppymemory', title: 'Puppy Pairs', icon: '🐶', blurb: 'Photo memory', online: true, start(root, c) {
+    const begin = () => load(root, c, () => dogs(c, 6), photos => {
+      const grid = c.el('div', 'grid mem');
+      root.append(c.el('div', 'prompt', 'Find the puppy pairs'), grid);
+      c.say('Find the puppy pairs');
+      let open = [], found = 0;
+      c.shuffle([...photos, ...photos]).forEach(url => {
+        const b = c.el('button', 'cell', '🐾'); b.dataset.face = url; b.setAttribute('aria-label', 'card');
+        b.onclick = () => {
+          if (open.length === 2 || b.classList.contains('up')) return;
+          b.classList.add('up'); b.textContent = ''; b.style.backgroundImage = `url("${url}")`; open.push(b); c.tone(500, 0.08);
+          if (open.length < 2) return;
+          const [p, q] = open;
+          if (p.dataset.face === q.dataset.face) {
+            open = []; found++; c.good();
+            if (found === photos.length) c.wait(() => c.win('All found!', 'So many puppies', begin), 600);
+          } else c.wait(() => { [p, q].forEach(x => { x.classList.remove('up'); x.textContent = '🐾'; x.style.backgroundImage = ''; }); open = []; }, 1100);
+        };
+        grid.append(b);
+      });
+    });
+    begin();
+  }});
+
+  App.add({ who: 'aara', id: 'peekaboo', title: 'Peekaboo Puppy', icon: '🙈', blurb: 'Tap to uncover', online: true, start(root, c) {
+    const begin = () => load(root, c, () => dogs(c, 1), ([url]) => {
+      const box = c.el('div', 'peek'), img = c.el('img'), cover = c.el('div', 'cover');
+      img.src = url; img.alt = 'hidden puppy'; box.append(img, cover);
+      root.append(c.el('div', 'prompt', 'Who is hiding?'), box);
+      c.say('Who is hiding? Tap the squares');
+      let left = 16;
+      for (let i = 0; i < 16; i++) {
+        const b = c.el('button', 'cell', '❓'); b.setAttribute('aria-label', 'cover');
+        b.onclick = () => {
+          if (b.classList.contains('gone')) return;
+          b.classList.add('gone'); c.tone(400 + (16 - left) * 30, 0.08);
+          if (--left === 0) { c.say('Peekaboo!'); c.wait(() => c.win('Peekaboo!', 'Hello puppy', begin), 1200); }
+        };
+        cover.append(b);
+      }
+    });
+    begin();
+  }});
+
+  App.add({ who: 'aara', id: 'sameflag', title: 'Find the Flag', icon: '🚩', blurb: 'Same colours', online: true, start(root, c) {
+    const codes = ['in','de','fr','it','jp','gb','us','ca','br','se','ch','gr','tr','kr','za','mx','ar','es','no','cn'];
+    const flag = x => `https://flagcdn.com/w320/${x}.png`;
+    let round = 0;
+    const begin = () => {
+      const three = c.shuffle(codes).slice(0, 3), answer = c.pick(three);
+      load(root, c, () => new Promise((ok, fail) => { const i = new Image(); i.onload = ok; i.onerror = fail; i.src = flag(answer); }), () => {
+        const big = c.el('img', 'flag'); big.src = flag(answer); big.alt = 'flag to find';
+        const opts = c.el('div', 'row');
+        root.append(c.el('div', 'status', '⭐'.repeat(round) + '☆'.repeat(5 - round)), c.el('div', 'prompt', 'Find this flag'), big, opts);
+        c.say('Find this flag');
+        let locked = false;
+        three.forEach(x => {
+          const b = c.el('button', 'btn'), img = c.el('img', 'thumb'); img.src = flag(x); img.alt = 'flag'; img.style.objectFit = 'contain';
+          b.dataset.ok = x === answer ? '1' : ''; b.style.padding = '6px'; b.append(img);
+          b.onclick = () => {
+            if (locked) return;
+            if (x !== answer) { c.bad(); c.say('Try again'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+            locked = true; c.good(); c.say('Well done!'); round++;
+            c.wait(() => { if (round >= 5) c.win('You did it!', 'Flag finder', () => { round = 0; begin(); }); else begin(); }, 900);
+          };
+          opts.append(b);
+        });
+      });
+    };
+    begin();
+  }});
+
   /* ---------- Aathvik ---------- */
   flags('aathvik', 'flagquest', 'Flag Quest', 'Name the flag', EASY);
   trivia('aathvik', 'science', 'Science Quiz', '🔬', 'Nature and science', 17, 'easy');
   trivia('aathvik', 'animals', 'Animal Quiz', '🦒', 'Wild facts', 27, 'easy');
+  trivia('aathvik', 'geography', 'Geography Quiz', '🗺️', 'Around the world', 22, 'easy');
+  trivia('aathvik', 'sports', 'Sports Quiz', '🏏', 'Games and players', 21, 'easy');
+  trivia('aathvik', 'computers', 'Computer Quiz', '💻', 'Tech facts', 18, 'easy');
+
+  App.add({ who: 'aathvik', id: 'flagpairs', title: 'Flag Pairs', icon: '🎌', blurb: 'Flag and name', online: true, start(root, c) {
+    const begin = () => {
+      const codes = c.shuffle(Object.keys(EASY)).slice(0, 6);
+      load(root, c, () => new Promise((ok, fail) => { const i = new Image(); i.onload = ok; i.onerror = fail; i.src = `https://flagcdn.com/w320/${codes[0]}.png`; }), () => {
+        const grid = c.el('div', 'grid pairs'), status = c.el('div', 'status', 'Match each flag with its country');
+        root.append(status, grid);
+        let open = [], found = 0, turns = 0;
+        c.shuffle(codes.flatMap(x => [{ code: x, flag: true }, { code: x, flag: false }])).forEach(card => {
+          const b = c.el('button', 'cell', '❓'); b.dataset.face = card.code; b.setAttribute('aria-label', 'card');
+          const hide = () => { b.classList.remove('up'); b.textContent = '❓'; b.style.backgroundImage = ''; };
+          b.onclick = () => {
+            if (open.length === 2 || b.classList.contains('up')) return;
+            b.classList.add('up'); c.tone(500, 0.08);
+            if (card.flag) { b.textContent = ''; b.style.backgroundImage = `url("https://flagcdn.com/w320/${card.code}.png")`; }
+            else b.textContent = EASY[card.code];
+            open.push({ b, hide });
+            if (open.length < 2) return;
+            turns++;
+            if (open[0].b.dataset.face === open[1].b.dataset.face) {
+              open = []; found++; c.good();
+              if (found === 6) { c.record(turns, true); c.wait(() => c.win('All matched!', `${turns} turns`, begin), 600); }
+            } else c.wait(() => { open.forEach(o => o.hide()); open = []; }, 1200);
+          };
+          grid.append(b);
+        });
+      });
+    };
+    begin();
+  }});
 
   App.add({ who: 'aathvik', id: 'breeds', title: 'Dog Detective', icon: '🕵️', blurb: 'Name the breed', online: true, start(root, c) {
     const breed = url => url.split('/breeds/')[1].split('/')[0].split('-').reverse().map(w => w[0].toUpperCase() + w.slice(1)).join(' ');

@@ -4,9 +4,9 @@ Pick a player, pick a game. Plain HTML, CSS and JavaScript with no build step.
 
 | Player | Works offline | Needs internet |
 |---|---|---|
-| Aaradhana | Colouring Studio, Count the Animals, Find the Letter, Shape Finder, Which Has More?, What Comes Next?, Balloon Pop, Memory Match, Trace It | Find the Puppy, Puppy Puzzle |
-| Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row | Flag Quest, Science Quiz, Animal Quiz, Dog Detective |
-| Vinoth | none yet | Flag Master, General Knowledge, History Quiz |
+| Aaradhana | Colouring Studio, Count the Animals, Find the Letter, Shape Finder, Which Has More?, What Comes Next?, Balloon Pop, Memory Match, Trace It, Shadow Match, Odd One Out, Feed the Bunny, Bunny Maze, Join the Dots, Music Keys | Find the Puppy, Puppy Puzzle, Puppy Pairs, Peekaboo Puppy, Find the Flag |
+| Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Noughts & Crosses, Whack-a-Mole, Brick Breaker, Code Breaker, Tell the Time, Number Patterns | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
+| Vinoth | Chess, Sudoku, Minesweeper, Five Letters, Nonogram, 15 Puzzle | Flag Master, General Knowledge, History Quiz |
 
 ## Offline use
 

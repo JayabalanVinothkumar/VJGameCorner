@@ -7,6 +7,7 @@ const App = (() => {
   };
   const games = [];
   let cleanups = [];
+  let depth = 0;   // 0 landing, 1 menu, 2 game: decides which way the page slides
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('vjgc.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -106,6 +107,38 @@ const App = (() => {
     };
   }
 
+  function menu(v, who) {
+    const mine = games.filter(g => g.who === who);
+    let online = store.get('tab.' + who, false);
+    if (!navigator.onLine) online = false;
+    const seg = util.el('div', 'seg'), pill = util.el('i'), tiles = util.el('div', 'tiles'), note = util.el('div', 'status');
+    seg.append(pill);
+    const tabs = [false, true].map(isOnline => {
+      const count = mine.filter(g => !!g.online === isOnline).length;
+      const b = util.el('button', '', `${isOnline ? '🌐 Online' : '📴 Offline'} · ${count}`);
+      b.type = 'button';
+      b.onclick = () => { online = isOnline; store.set('tab.' + who, online); tone(isOnline ? 620 : 520, 0.06); paint(); };
+      seg.append(b); return b;
+    });
+    function paint() {
+      seg.classList.toggle('right', online);
+      tabs.forEach((b, i) => b.classList.toggle('on', !!i === online));
+      const blocked = online && !navigator.onLine;
+      note.textContent = blocked ? 'Connect to the internet to play these' : '';
+      note.hidden = !blocked;
+      tiles.innerHTML = '';
+      mine.filter(g => !!g.online === online).forEach((g, i) => {
+        const a = util.el('a', 'tile pop' + (blocked ? ' off' : ''));
+        a.style.setProperty('--i', i);
+        if (!blocked) a.href = g.href || '#/g/' + g.id;
+        a.append(util.el('div', 'icon', g.icon), util.el('b', '', g.title), util.el('small', '', g.blurb));
+        tiles.append(a);
+      });
+    }
+    v.append(seg, note, tiles);
+    paint();
+  }
+
   function route() {
     cleanups.forEach(fn => fn()); cleanups = [];
     closeOverlay();
@@ -119,39 +152,43 @@ const App = (() => {
     back.classList.toggle('hidden', !who);
     back.href = game ? '#/p/' + who : '#/';
     window.scrollTo(0, 0);
+    const level = game ? 2 : who ? 1 : 0;
+    v.classList.remove('enter', 'return');
+    void v.offsetWidth;   // restart the animation
+    v.classList.add(level < depth ? 'return' : 'enter');
+    depth = level;
 
     if (game) {
       title.textContent = game.title;
       game.start(v, context(game));
     } else if (who) {
       title.textContent = PROFILES[who].face + ' ' + PROFILES[who].name;
-      const mine = games.filter(g => g.who === who);
-      [['📴 Works offline', false], ['🌐 Needs internet', true]].forEach(([heading, online]) => {
-        v.append(util.el('h2', 'section', heading));
-        const list = mine.filter(g => !!g.online === online);
-        if (!list.length) { v.append(util.el('div', 'status', 'No games here yet')); return; }
-        const blocked = online && !navigator.onLine;
-        if (blocked) v.append(util.el('div', 'status', 'Connect to the internet to play these'));
-        const tiles = util.el('div', 'tiles');
-        list.forEach(g => {
-          const a = util.el('a', 'tile' + (blocked ? ' off' : ''));
-          if (!blocked) a.href = g.href || '#/g/' + g.id;
-          a.append(util.el('div', 'icon', g.icon), util.el('b', '', g.title), util.el('small', '', g.blurb));
-          tiles.append(a);
-        });
-        v.append(tiles);
-      });
+      menu(v, who);
     } else {
       title.textContent = 'VJ Game Corner';
-      v.append(util.el('div', 'prompt', 'Who is playing?'));
+      v.append(util.el('div', 'hello', 'Who is playing?'));
       const grid = util.el('div', 'profiles');
-      Object.entries(PROFILES).forEach(([key, p]) => {
-        const a = util.el('a', 'profile ' + key); a.href = '#/p/' + key;
-        a.append(util.el('div', 'face', p.face), util.el('b', '', p.name));
+      Object.entries(PROFILES).forEach(([key, p], i) => {
+        const a = util.el('a', 'profile pop ' + key); a.href = '#/p/' + key;
+        a.style.setProperty('--i', i * 2);
+        const text = util.el('div');
+        text.append(util.el('b', '', p.name), util.el('small', '', games.filter(g => g.who === key).length + ' games'));
+        a.append(util.el('div', 'face', p.face), text);
         grid.append(a);
       });
       v.append(grid);
     }
+  }
+
+  /* a drop of light wherever a control is pressed, plus a soft click for navigation */
+  function feedback(e) {
+    const t = e.target.closest('a, button');
+    if (!t || t.disabled) return;
+    const r = util.el('span', 'ripple');
+    r.style.left = e.clientX + 'px'; r.style.top = e.clientY + 'px';
+    document.body.append(r);
+    setTimeout(() => r.remove(), 600);
+    if (t.matches('.tile, .profile, #back')) tone(740, 0.05);
   }
 
   return {
@@ -163,6 +200,7 @@ const App = (() => {
       btn.onclick = () => { muted = !muted; store.set('muted', muted); if (muted && window.speechSynthesis) speechSynthesis.cancel(); paint(); };
       paint();
       window.addEventListener('hashchange', route);
+      document.addEventListener('pointerdown', feedback, { passive: true });
       /* refresh a menu (never a running game) when the connection changes */
       const refresh = () => { if (!location.hash.startsWith('#/g/')) route(); };
       window.addEventListener('online', refresh);
