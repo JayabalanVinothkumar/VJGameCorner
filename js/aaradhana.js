@@ -169,8 +169,9 @@
     const SIZE = 400, STEP = 8;
     let index = 0, targets, drawing = false, last = null, done = false;
     const prompt = c.el('div', 'prompt'), status = c.el('div', 'status');
-    const canvas = c.el('canvas'); canvas.width = canvas.height = SIZE;
+    const canvas = c.el('canvas', 'board'); canvas.width = canvas.height = SIZE * 2;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.scale(2, 2);
     const row = c.el('div', 'row');
     const prev = c.el('button', 'btn', '◀ Back'), clear = c.el('button', 'btn', '🧽 Again'), next = c.el('button', 'btn', 'Next ▶');
     row.append(prev, clear, next); root.append(prompt, status, canvas, row);
@@ -179,10 +180,10 @@
       done = false; ctx.clearRect(0, 0, SIZE, SIZE);
       ctx.font = '700 320px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#e2e8f0'; ctx.fillText(ch, SIZE / 2, SIZE / 2 + 12);
-      const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
+      const px = ctx.getImageData(0, 0, SIZE * 2, SIZE * 2).data;
       targets = [];
       for (let y = 0; y < SIZE; y += STEP) for (let x = 0; x < SIZE; x += STEP)
-        if (px[(y * SIZE + x) * 4 + 3] > 200) targets.push({ x, y, hit: false });
+        if (px[(y * SIZE * 4 + x * 2) * 4 + 3] > 200) targets.push({ x, y, hit: false });
       prompt.textContent = `Trace ${ch}`; status.textContent = 'Draw over the grey shape'; c.say(`Trace ${ch}`);
     }
     const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * SIZE / r.width, (e.clientY - r.top) * SIZE / r.height]; };

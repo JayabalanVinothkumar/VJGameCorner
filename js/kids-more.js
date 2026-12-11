@@ -135,8 +135,9 @@
     ];
     const SIZE = 400;
     let index = 0, next = 0;
-    const prompt = c.el('div', 'prompt'), canvas = c.el('canvas'); canvas.width = canvas.height = SIZE;
+    const prompt = c.el('div', 'prompt'), canvas = c.el('canvas', 'board'); canvas.width = canvas.height = SIZE * 2;
     const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
     root.append(prompt, canvas);
     const P = i => SHAPES[index].pts[i].map(v => v * SIZE / 100);
     function draw(finished) {
@@ -277,9 +278,9 @@
 
   App.add({ who: boy, id: 'breakout', title: 'Brick Breaker', icon: '🧱', blurb: 'Clear the wall', start(root, c) {
     const W = 360, H = 440, PW = 76, R = 7, COLS = 7;
-    const status = c.el('div', 'status'), canvas = c.el('canvas'); canvas.width = W; canvas.height = H;
-    canvas.style.width = 'min(100%, 360px, 58vh)';
+    const status = c.el('div', 'status'), canvas = c.el('canvas', 'tall'); canvas.width = W * 2; canvas.height = H * 2;
     const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
     root.append(status, canvas);
     let paddle, ball, v, bricks, lives, score, state;
     const colours = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6'];

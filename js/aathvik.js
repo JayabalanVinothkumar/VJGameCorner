@@ -138,9 +138,10 @@
     const N = 17, S = 22;
     const DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
     const status = c.el('div', 'status'), canvas = c.el('canvas'), pad = c.el('div');
-    canvas.width = canvas.height = N * S;
-    canvas.style.width = 'min(100%, 374px, 52vh)';
+    canvas.width = canvas.height = N * S * 2;
+    canvas.className = 'board';
     const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
     pad.className = 'row';
     root.append(status, canvas, pad);
     let snake, dir, queue, food, score, state;

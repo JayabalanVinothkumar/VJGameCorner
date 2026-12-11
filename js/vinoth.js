@@ -197,7 +197,7 @@
 
   App.add({ who, id: 'wordguess', title: 'Five Letters', icon: '🟩', blurb: 'Six guesses', start(root, c) {
     const status = c.el('div', 'status'), board = c.el('div', 'grid'), keys = c.el('div', 'keys');
-    board.style.gridTemplateColumns = 'repeat(5, 52px)';
+    board.classList.add('guesses');
     root.append(status, board, keys);
     let answer, guess, row, over, cells;
     function score(g) {
@@ -228,7 +228,7 @@
     function begin() {
       answer = c.pick(WORDS5_ANSWERS); guess = ''; row = 0; over = false; status.textContent = 'Green: right spot · Yellow: wrong spot';
       board.innerHTML = ''; board.dataset.answer = answer;
-      cells = Array.from({ length: 30 }, () => { const d = c.el('div', 'cell'); d.style.fontSize = '24px'; board.append(d); return d; });
+      cells = Array.from({ length: 30 }, () => { const d = c.el('div', 'cell'); board.append(d); return d; });
       keys.innerHTML = '';
       [...'QWERTYUIOPASDFGHJKL', 'Enter', ...'ZXCVBNM', '⌫'].forEach(k => {
         const b = c.el('button', 'key', k); b.onclick = () => press(k.length === 1 && k !== '⌫' ? k.toLowerCase() : k); keys.append(b);
