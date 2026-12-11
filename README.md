@@ -4,9 +4,13 @@ Pick a player, pick a game. Plain HTML, CSS and JavaScript with no build step.
 
 | Player | Works offline | Needs internet |
 |---|---|---|
-| Aaradhana | Colouring Studio, Count the Animals, Find the Letter, Shape Finder, Which Has More?, What Comes Next?, Balloon Pop, Memory Match, Trace It, Shadow Match, Odd One Out, Feed the Bunny, Bunny Maze, Join the Dots, Music Keys | Find the Puppy, Puppy Puzzle, Puppy Pairs, Peekaboo Puppy, Find the Flag |
+| Aaradhana | Colouring Studio, Count the Animals, Find the Letter, Shape Finder, Which Has More?, What Comes Next?, Balloon Pop, Memory Match, Trace It, Shadow Match, Odd One Out, Feed the Bunny, Bunny Maze, Join the Dots, Music Keys, Dress Up, Sticker World, Pizza Chef, Ice Cream Shop, Flower Garden, My Little Pet, Fruit Basket, Fairy Flight, Rainbow Road, Dance Party | Find the Puppy, Puppy Puzzle, Puppy Pairs, Peekaboo Puppy, Find the Flag, Puppy Studio |
 | Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Noughts & Crosses, Whack-a-Mole, Brick Breaker, Code Breaker, Tell the Time, Number Patterns | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
 | Vinoth | Chess, Sudoku, Minesweeper, Five Letters, Nonogram, 15 Puzzle | Flag Master, General Knowledge, History Quiz |
+
+## Keyboard
+
+Arrow keys and Enter move around the menus, Esc goes back, and number keys answer the quizzes. Each creative game shows its own keys on larger screens.
 
 ## Offline use
 

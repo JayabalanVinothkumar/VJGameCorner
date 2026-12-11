@@ -243,6 +243,20 @@
     begin();
   }});
 
+  App.add({ who: 'aara', id: 'puppystudio', title: 'Puppy Studio', icon: '📸', blurb: 'Decorate a photo', online: true, start(root, c) {
+    const begin = () => load(root, c, async () => {
+      const [url] = await dogs(c, 1);
+      await new Promise((ok, fail) => { const i = new Image(); i.onload = ok; i.onerror = fail; i.src = url; });
+      return url;
+    }, url => {
+      const stage = c.el('div', 'stage'); stage.style.background = `center / cover no-repeat url("${url}")`;
+      c.say('Dress up the puppy');
+      const deco = App.decorate(c, root, stage, ['👑','🎀','🕶️','🎩','🌸','⭐','❤️','🦴'], 'Space add · arrows move · + − size · [ ] sticker');
+      const another = c.el('button', 'btn on', '🐶 New puppy'); another.onclick = begin; deco.panel.append(another);
+    });
+    begin();
+  }});
+
   /* ---------- Aathvik ---------- */
   flags('aathvik', 'flagquest', 'Flag Quest', 'Name the flag', EASY);
   trivia('aathvik', 'science', 'Science Quiz', '🔬', 'Nature and science', 17, 'easy');

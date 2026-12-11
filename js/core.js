@@ -191,7 +191,30 @@ const App = (() => {
     if (t.matches('.tile, .profile, #back')) tone(740, 0.05);
   }
 
+  /* Keyboard everywhere: Esc goes back, arrows move between menu items, 1–4 answer quizzes. */
+  function keyboard(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const [, kind] = location.hash.split('/');
+    if (e.key === 'Escape') { const back = document.getElementById('back'); if (!back.classList.contains('hidden')) location.hash = back.getAttribute('href'); return; }
+    if (kind === 'g') {
+      if (!/^[1-9]$/.test(e.key) || document.getElementById('overlay')) return;
+      const answers = view().querySelectorAll('button[data-ok]');
+      if (answers[+e.key - 1]) answers[+e.key - 1].click();
+      return;
+    }
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    const items = [...view().querySelectorAll('a.profile, a.tile[href]')];
+    if (!items.length) return;
+    e.preventDefault();
+    const now = items.indexOf(document.activeElement);
+    let jump = step;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') jump = step * items.filter(i => i.offsetTop === items[0].offsetTop).length;
+    items[now < 0 ? 0 : Math.max(0, Math.min(items.length - 1, now + jump))].focus();
+  }
+
   return {
+    decorate: null, picker: null,
     add(game) { games.push(game); },
     games,
     start() {
@@ -201,6 +224,7 @@ const App = (() => {
       paint();
       window.addEventListener('hashchange', route);
       document.addEventListener('pointerdown', feedback, { passive: true });
+      window.addEventListener('keydown', keyboard);
       /* refresh a menu (never a running game) when the connection changes */
       const refresh = () => { if (!location.hash.startsWith('#/g/')) route(); };
       window.addEventListener('online', refresh);

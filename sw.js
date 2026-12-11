@@ -1,6 +1,6 @@
 /* Offline support: keeps the app and the offline games on the device. Bump VERSION when files change. */
-const VERSION = 'vjgc-v2';
-const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'js/core.js', 'js/aaradhana.js', 'js/aathvik.js', 'js/kids-more.js', 'js/online.js',
+const VERSION = 'vjgc-v3';
+const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'js/core.js', 'js/aaradhana.js', 'js/aathvik.js', 'js/kids-more.js', 'js/aara-creative.js', 'js/online.js',
   'js/words5.js', 'js/chess-engine.js', 'js/vinoth.js', 'manifest.webmanifest', 'icon.png'];
 const EXTERNAL = [
   'https://cdn.tailwindcss.com/',
