@@ -178,7 +178,7 @@
     const status = c.el('div', 'status'), grid = c.el('div', 'grid bubbles');
     root.append(c.el('div', 'prompt', 'Pop every bubble'), status, grid, c.el('div', 'keyhelp', 'Tap, or slide your finger across to pop many'));
     function pop(b) {
-      if (!b || !b.classList.contains('bubble') || b.classList.contains('popped')) return;
+      if (!b || !b.classList.contains('popb') || b.classList.contains('popped')) return;
       b.classList.add('popped'); c.tone(300 + c.rand(500), 0.07); left--; status.textContent = `${left} to go`;
       if (!left) { c.say('Pop pop pop!'); c.wait(() => c.win('All popped!', 'What a lot of bubbles', begin, '🫧'), 400); }
     }
@@ -186,7 +186,7 @@
     c.on(grid, 'pointermove', e => { if (e.buttons || e.pointerType === 'touch') pop(document.elementFromPoint(e.clientX, e.clientY)); });
     function begin() {
       grid.innerHTML = ''; left = 30; status.textContent = `${left} to go`;
-      for (let i = 0; i < 30; i++) { const b = c.el('div', 'bubble'); b.style.setProperty('--h', c.rand(360)); grid.append(b); }
+      for (let i = 0; i < 30; i++) { const b = c.el('div', 'popb'); b.style.setProperty('--h', c.rand(360)); grid.append(b); }
     }
     begin();
   }});
