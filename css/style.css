@@ -181,14 +181,30 @@ canvas { display:block; margin:10px auto; max-width:100%; background:rgba(255,25
 .fifteen .cell { font-size:30px; background:var(--accent); color:#fff; }
 .fifteen .cell.gap { visibility:hidden; }
 
-.chess { grid-template-columns:repeat(8,1fr); gap:0; width:min(100%,480px); border:6px solid rgba(255,255,255,.55); border-radius:16px; overflow:hidden; box-shadow:var(--lift); }
-.chess .cell { border:0; border-radius:0; box-shadow:none; font-size:clamp(30px,9.5vw,48px); line-height:1; background:#f0d9b5; font-family:'Segoe UI Symbol','DejaVu Sans',serif; font-weight:400; transform:none; }
-.chess .cell.dark { background:#b58863; }
-.chess .cell.w { color:#fff; text-shadow:0 0 2px #000,0 0 2px #000,0 0 1px #000; }
-.chess .cell.b { color:#111; }
-.chess .cell.sel { background:#7dd3fc; }
-.chess .cell.last { background:#d9e27a; }
-.chess .cell.target { box-shadow:inset 0 0 0 4px #16a34a; }
+/* chess: walnut table, maple/walnut squares, turned-wood pieces */
+.chesswood { width:min(100%, calc(var(--board) + 28px)); margin:6px auto; padding:14px; border-radius:30px; box-shadow:var(--lift), inset 0 0 0 1px rgba(255,255,255,.08);
+  background:repeating-linear-gradient(96deg, rgba(0,0,0,.16) 0 2px, transparent 2px 11px), repeating-linear-gradient(84deg, rgba(255,214,150,.05) 0 3px, transparent 3px 17px), radial-gradient(ellipse at 28% 18%, #70503a, #3a281b 75%); }
+.chesswood .row { margin:8px 0; }
+.chesswood .btn { background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.22); box-shadow:none; backdrop-filter:blur(8px); }
+.chesswood .btn.on { background:#f4c542; color:#3a281b; }
+.chessbubble { position:relative; background:#fff; color:#241912; border-radius:22px; padding:14px 18px 14px 58px; margin:10px 4px 12px; font-weight:700; text-align:left; box-shadow:0 6px 16px rgba(0,0,0,.3); }
+.chessbubble::before { content:''; position:absolute; left:16px; top:50%; width:26px; height:26px; margin-top:-13px; border-radius:7px; background:#fff; border:3px solid #8a8580; }
+.chess { grid-template-columns:repeat(8,1fr); gap:0; width:100%; border:5px solid #2a1a10; border-radius:8px; overflow:hidden; box-shadow:0 8px 22px rgba(0,0,0,.45); margin:6px auto; }
+.chess .cell { --sq: repeating-linear-gradient(90deg, rgba(150,90,30,.10) 0 2px, transparent 2px 9px), linear-gradient(100deg, #e8c690, #f4d9a9 45%, #e3bb82);
+  position:relative; border:0; border-radius:0; box-shadow:none; background:var(--sq); transform:none; padding:0; display:grid; place-items:center; }
+.chess .cell.dark { --sq: repeating-linear-gradient(90deg, rgba(40,15,0,.13) 0 2px, transparent 2px 8px), linear-gradient(100deg, #8a5630, #a36c3b 50%, #84502b); }
+.chess .cell svg { width:94%; height:94%; filter:drop-shadow(0 3px 2px rgba(0,0,0,.4)); pointer-events:none; transition:transform .2s var(--spring); }
+.chess .cell.sel svg { transform:translateY(-6%) scale(1.1); }
+.chess .cell[data-rank]::before { content:attr(data-rank); position:absolute; left:4px; top:2px; font:700 calc(var(--board) * .026)/1 system-ui,sans-serif; color:#a36c3b; opacity:.9; }
+.chess .cell.dark[data-rank]::before { color:#ecc99a; }
+.chess .cell[data-file]::after { content:attr(data-file); position:absolute; right:4px; bottom:2px; font:700 calc(var(--board) * .026)/1 system-ui,sans-serif; color:#a36c3b; opacity:.9; }
+.chess .cell.dark[data-file]::after { color:#ecc99a; }
+.chess .cell.last { background:linear-gradient(rgba(240,160,20,.58), rgba(240,160,20,.58)), var(--sq); }
+.chess .cell.sel { background:linear-gradient(rgba(255,196,40,.78), rgba(255,196,40,.78)), var(--sq); }
+.chess .cell.target { background:radial-gradient(circle, rgba(40,24,8,.38) 0 17%, transparent 19%), var(--sq); }
+.chess .cell.target.cap { background:radial-gradient(circle, transparent 0 56%, rgba(190,35,25,.6) 58% 78%, transparent 80%), var(--sq); }
+.chess .cell.w, .chess .cell.b { color:inherit; text-shadow:none; }
+.btn.promo { width:84px; padding:6px; } .btn.promo svg { width:100%; height:auto; }
 
 .photo { display:block; margin:10px auto; width:min(100%,360px); height:260px; object-fit:cover; border-radius:28px; background:#fff; box-shadow:var(--lift); }
 .flag { display:block; margin:14px auto; width:min(80%,300px); max-height:200px; object-fit:contain; filter:drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
@@ -262,11 +278,10 @@ canvas.tall { width:min(100vw - 24px, (var(--board) + 40px) * .82); }
 .grid.holes { grid-template-columns:repeat(3,1fr); width:min(100%, var(--board) * .9); }
 .holes .cell { font-size:calc(var(--board) * .14); }
 .peek, .puzzle, .grid.puzzle { width:min(100%, var(--board) * .95); }
-.board2048, .sudoku, .fifteen, .chess { width:min(100%, var(--board)); }
+.board2048, .sudoku, .fifteen { width:min(100%, var(--board)); }
 .board2048 .cell { font-size:calc(var(--board) * .075); }
 .sudoku .cell { font-size:calc(var(--board) * .06); }
 .fifteen .cell { font-size:calc(var(--board) * .085); }
-.chess .cell { font-size:calc(var(--board) * .095); }
 .c4 { width:min(100%, var(--board) * 1.1); }
 .mines { width:min(100%, var(--board)); }
 .mines .cell { font-size:calc(var(--board) * .045); }
@@ -321,7 +336,7 @@ canvas.tall { width:min(100vw - 24px, (var(--board) + 40px) * .82); }
 }
 /* games with extra controls above and below the board, on a sideways iPad */
 @media (min-width:900px) and (orientation:landscape) {
-  .chess { width:min(100%, var(--board) - 44px); }
+  .chesswood { width:min(100%, calc(var(--board) - 10px)); }
   .sudoku { width:min(100%, var(--board) - 22px); }
   .grid.puzzle { width:min(100%, var(--board) * .95 - 50px); }
 }
@@ -354,7 +369,7 @@ canvas.tall { width:min(100vw - 24px, (var(--board) + 40px) * .82); }
 .mark { position:absolute; left:-18px; right:-18px; height:0; border-top:4px dashed #db2777; }
 .mark::after { content:'⭐'; position:absolute; right:-30px; top:-14px; }
 .field.aimfield { background:radial-gradient(circle,#fff,#dbeafe); cursor:crosshair; }
-.target { position:absolute; width:72px; height:72px; margin:-36px; border:0; border-radius:50%; touch-action:manipulation;
+.bullt { position:absolute; width:72px; height:72px; margin:-36px; border:0; border-radius:50%; touch-action:manipulation;
   background:radial-gradient(circle,#ef4444 0 18%,#fff 19% 38%,#ef4444 39% 58%,#fff 59% 78%,#ef4444 79%); box-shadow:0 4px 10px rgba(0,0,0,.25); animation:shrink 1.7s linear forwards; }
 @keyframes shrink { from { transform:scale(1); } to { transform:scale(.22); } }
 .towerfield { background:linear-gradient(#bae6fd,#f0f9ff); } .world { position:absolute; inset:0; transition:transform .4s; }
@@ -412,5 +427,16 @@ canvas.tall { width:min(100vw - 24px, (var(--board) + 40px) * .82); }
 }
 @media (min-width:700px) and (min-height:600px) { :root { --board:clamp(270px, min(100vw - 24px, 100dvh - 335px), 720px); } }
 @media (min-width:900px) and (orientation:landscape) { .field { height:max(260px, 100dvh - 405px); } }
-@media (min-width:700px) and (orientation:portrait) { .chess { width:min(100%, var(--board) - 30px); } }
+@media (min-width:700px) and (orientation:portrait) { .chesswood { width:min(100%, calc(var(--board) - 10px)); } }
 #view[data-level="2"] > * { flex-shrink:0; }
+
+/* chess screen takes over the whole page, like a table of dark wood */
+body.woodmode { background:repeating-linear-gradient(96deg, rgba(0,0,0,.16) 0 2px, transparent 2px 11px), repeating-linear-gradient(84deg, rgba(255,214,150,.05) 0 3px, transparent 3px 17px), radial-gradient(ellipse at 28% 18%, #70503a, #2e1f14 80%) fixed; }
+body.woodmode #wall { opacity:0; }
+body.woodmode .chesswood { background:none; box-shadow:none; padding:6px; }
+@media (min-width:700px) and (min-height:600px) { .chesswood { width:min(100%, calc(var(--board) - 30px)); } .chessbubble { padding-top:10px; padding-bottom:10px; margin:4px 4px 8px; } }
+@media (min-width:900px) and (orientation:landscape) {
+  .chesswood { display:grid; grid-template-columns:auto minmax(260px,1fr); column-gap:22px; align-items:center; grid-template-rows:repeat(4,auto); align-content:center; row-gap:14px; width:min(100%, 1060px); }
+  .chesswood .chess { grid-column:1; grid-row:1 / span 4; width:min(calc(100dvh - 190px), 600px); }
+  .chesswood > :not(.chess) { grid-column:2; }
+}

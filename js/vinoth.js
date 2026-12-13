@@ -4,17 +4,51 @@
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const bestTime = v => v === null ? '' : ` · Best ${clock(v)}`;
 
+
+  /* ---------- hand-drawn Staunton-style pieces, shaded like turned wood ---------- */
+  const PIECE_PATHS = {
+    p: ['M50 18a12 12 0 1 1 0 24a12 12 0 0 1 0-24z', 'M37 46Q50 40 63 46Q59 54 61 63Q71 70 75 84H25Q29 70 39 63Q41 54 37 46z', 'M33 46H67q4 0 4 4t-4 4H33q-4 0-4-4t4-4z'],
+    r: ['M27 24h11v8h8v-8h8v8h8v-8h11v22l-6 6v20l9 9v7H24v-7l9-9V52l-6-6z'],
+    b: ['M50 9a6 6 0 1 1 0 12a6 6 0 0 1 0-12z', 'M50 20C34 30 31 45 40 54Q43 57 38 62H62Q57 57 60 54C69 45 66 30 50 20z', 'M33 64H67q4 0 4 4t-4 4H33q-4 0-4-4t4-4z', 'M39 72Q45 78 36 85H64Q55 78 61 72z'],
+    q: ['M17 30L30 64L34 36L43 60L50 24L57 60L66 36L70 64L83 30L79 71Q50 80 21 71z', 'M12 25a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', 'M29 30a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', 'M45 18a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', 'M61 30a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', 'M78 25a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z', 'M32 72Q50 80 68 72L65 82H35z'],
+    k: ['M46 5h8v8h8v8h-8v9h-8v-9h-8v-8h8z', 'M50 32C30 33 20 52 31 65L36 70H64L69 65C80 52 70 33 50 32z', 'M33 70H67q4 0 4 4t-4 4H33q-4 0-4-4t4-4z', 'M37 79Q41 83 35 86H65Q59 83 63 79z'],
+    n: ['M27 86C26 70 31 61 40 53C33 53 27 50 24 45L21 40C21 35 26 30 31 26L29 14L40 21C44 17 50 15 56 16C72 18 82 35 79 58C78 67 75 76 75 86z']
+  };
+  const BASE = 'M22 85H78q4 0 4 4v4H18v-4q0-4 4-4z';
+  const DETAIL = { n: ['M31 44q6 2 10-3', 'M52 20Q66 26 68 44'], b: ['M52 28L58 36'], r: ['M27 46H73', 'M33 60H67'], q: [], k: [], p: [] };
+  function sprite() {
+    if (document.getElementById('cp-sprite')) return;
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.id = 'cp-sprite'; svg.setAttribute('width', 0); svg.setAttribute('height', 0); svg.style.position = 'absolute';
+    const grad = (id, stops) => `<linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+    let out = '<defs>' + grad('cg-w', [[0, '#c9b48a'], [.35, '#fffaf0'], [.7, '#efe2c4'], [1, '#b9a278']]) + grad('cg-b', [[0, '#101010'], [.35, '#6a6a6a'], [.65, '#262626'], [1, '#050505']]) + '</defs>';
+    for (const col of ['w', 'b']) {
+      const stroke = col === 'w' ? '#4b3820' : '#000', det = col === 'w' ? '#8b6d40' : '#9a9a9a';
+      for (const t of 'pnbrqk') {
+        const body = PIECE_PATHS[t].map(d => `<path d="${d}"/>`).join('') + `<path d="${BASE}"/>`;
+        const lines = DETAIL[t].map(d => `<path d="${d}" fill="none" stroke="${det}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+        const eye = t === 'n' ? `<circle cx="42" cy="29" r="2.6" fill="${det}"/>` : '';
+        const shine = `<path d="${PIECE_PATHS[t][0]}" fill="none"/>`;
+        out += `<symbol id="cp-${col}${t}" viewBox="0 0 100 100"><g fill="url(#cg-${col})" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round">${body}</g>${lines}${eye}${shine}</symbol>`;
+      }
+    }
+    svg.innerHTML = out; document.body.append(svg);
+  }
+  const pieceSVG = p => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#cp-${Chess.colourOf(p)}${p.toLowerCase()}"/></svg>`;
+
   App.add({ who, id: 'chess', title: 'Chess', icon: '♞', blurb: 'You vs computer', start(root, c) {
     const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     const LEVELS = [['Casual', 1, 120], ['Club', 2, 25], ['Strong', 3, 0]];
     let level = 1, state, history, undoStack, selected, last, busy, over, game = 0;
-    const levels = c.el('div', 'row'), status = c.el('div', 'prompt'), grid = c.el('div', 'grid chess'), promo = c.el('div', 'row'), row = c.el('div', 'row');
+    sprite(); document.body.classList.add('woodmode');
+    window.addEventListener('hashchange', () => document.body.classList.remove('woodmode'), { once: true });
+    const wood = c.el('div', 'chesswood'), levels = c.el('div', 'row'), status = c.el('div', 'prompt chessbubble'), grid = c.el('div', 'grid chess'), promo = c.el('div', 'row'), row = c.el('div', 'row');
     const undo = c.el('button', 'btn', '↩ Take back'), fresh = c.el('button', 'btn', 'New game');
-    row.append(undo, fresh); root.append(levels, status, grid, promo, row);
+    row.append(undo, fresh); wood.append(levels, status, grid, promo, row); root.append(wood);
     LEVELS.forEach(([name], i) => { const b = c.el('button', 'btn', name); b.onclick = () => { level = i; paintLevels(); }; levels.append(b); });
     const paintLevels = () => [...levels.children].forEach((b, i) => b.classList.toggle('on', i === level));
     const squares = Array.from({ length: 64 }, (_, i) => {
-      const b = c.el('button', 'cell'); b.setAttribute('aria-label', 'abcdefgh'[i % 8] + (8 - (i >> 3))); b.onclick = () => tap(i); grid.append(b); return b;
+      const b = c.el('button', 'cell'); b.setAttribute('aria-label', 'abcdefgh'[i % 8] + (8 - (i >> 3))); if (i % 8 === 0) b.dataset.rank = 8 - (i >> 3); if (i >> 3 === 7) b.dataset.file = 'abcdefgh'[i % 8]; b.onclick = () => tap(i); grid.append(b); return b;
     });
     function draw() {
       const targets = selected >= 0 ? Chess.moves(state).filter(m => m.from === selected).map(m => m.to) : [];
@@ -22,8 +56,8 @@
         const p = state.board[i];
         b.className = 'cell' + (((i >> 3) + i) % 2 ? ' dark' : '') + (p ? ' ' + Chess.colourOf(p) : '') +
           (last && (last.from === i || last.to === i) ? ' last' : '') + (i === selected ? ' sel' : '') + (targets.includes(i) ? ' target' : '');
-        /* U+FE0E keeps phones from drawing the pawn as an emoji */
-        b.textContent = p ? GLYPH[p.toLowerCase()] + '︎' : '';
+        b.innerHTML = p ? pieceSVG(p) : '';
+        b.classList.toggle('cap', !!p && targets.includes(i));
       });
     }
     function commit(m) {
@@ -47,7 +81,7 @@
       if (options.length) {
         const go = m => { promo.innerHTML = ''; undoStack.push({ state, history: history.slice(), last }); commit(m); };
         if (options.length === 1) go(options[0]);
-        else options.forEach(m => { const b = c.el('button', 'btn big', GLYPH[m.promo] + '︎'); b.onclick = () => go(m); promo.append(b); });
+        else options.forEach(m => { const b = c.el('button', 'btn big promo'); b.innerHTML = pieceSVG(state.turn === 'w' ? m.promo.toUpperCase() : m.promo); b.onclick = () => go(m); promo.append(b); });
         return;
       }
       selected = Chess.colourOf(state.board[i]) === 'w' ? i : -1;

@@ -230,8 +230,8 @@
     root.append(status, field, go);
     const show = () => { const acc = hits + misses ? Math.round(100 * hits / (hits + misses)) : 100; status.textContent = `⏱ ${left}s · 🎯 ${hits} · Accuracy ${acc}%${bestText(c.best())}`; };
     function spawn() {
-      if (!running || field.querySelectorAll('.target').length >= 3) return;
-      const t = c.el('button', 'target'); t.type = 'button'; t.setAttribute('aria-label', 'target');
+      if (!running || field.querySelectorAll('.bullt').length >= 3) return;
+      const t = c.el('button', 'bullt'); t.type = 'button'; t.setAttribute('aria-label', 'target');
       t.style.left = 10 + c.rand(80) + '%'; t.style.top = 14 + c.rand(72) + '%';
       t.onpointerdown = e => { e.stopPropagation(); if (!running) return; hits++; t.remove(); c.tone(600 + c.rand(300), 0.08); show(); };
       t.addEventListener('animationend', () => { if (t.isConnected) { t.remove(); misses++; show(); } });
