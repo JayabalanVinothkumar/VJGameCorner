@@ -374,3 +374,17 @@ canvas.tall { width:min(100vw - 24px, (var(--board) + 40px) * .82); }
 .tenframe { grid-template-columns:repeat(5,1fr); width:min(100%, calc(var(--board) * .9)); gap:8px; margin:10px auto; }
 .tfcell { aspect-ratio:1; border-radius:16px; border:2px solid var(--edge); background:var(--glass); }
 .tfcell.on { background:radial-gradient(circle at 50% 50%, #ef4444 0 34%, var(--glass) 36%); }
+
+/* ---------- shared games (tic tac toe, hill climb, ar sketch, colouring asmr) ---------- */
+.grid.ttt { grid-template-columns:repeat(3,1fr); width:min(100%, calc(var(--board) * .8)); gap:10px; margin:10px auto; }
+.ttt .cell { aspect-ratio:1; font-size:min(14vw,72px); border-radius:22px; }
+.arstage { position:relative; width:min(100%, var(--board)); aspect-ratio:3/4; max-height:56vh; margin:8px auto; border-radius:26px; overflow:hidden; background:#111; box-shadow:var(--lift); }
+.arstage.nocam { background:linear-gradient(160deg,#1e293b,#0f172a); }
+.arstage video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.arcanvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+.swatch { width:38px; height:38px; border-radius:50%; border:3px solid rgba(255,255,255,.9); box-shadow:0 2px 6px rgba(0,0,0,.25); padding:0; }
+.arbar { flex-wrap:wrap; gap:8px; }
+.asmrbox { width:min(100%, var(--board)); margin:8px auto; padding:10px; border-radius:30px; background:var(--glass); border:1px solid var(--edge); box-shadow:var(--lift); }
+.mandala { width:100%; display:block; touch-action:none; }
+.mandala .seg { fill:rgba(255,255,255,.7); stroke:rgba(100,116,139,.35); stroke-width:.5; transition:fill .6s ease, transform .5s var(--spring); transform-box:fill-box; transform-origin:center; }
+.mandala .seg.filled { transform:scale(1.04); }
