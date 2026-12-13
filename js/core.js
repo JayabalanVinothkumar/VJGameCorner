@@ -153,6 +153,7 @@ const App = (() => {
     back.href = game ? '#/p/' + who : '#/';
     window.scrollTo(0, 0);
     const level = game ? 2 : who ? 1 : 0;
+    v.dataset.level = level;
     v.classList.remove('enter', 'return');
     void v.offsetWidth;   // restart the animation
     v.classList.add(level < depth ? 'return' : 'enter');
@@ -215,6 +216,7 @@ const App = (() => {
 
   return {
     decorate: null, picker: null,
+    dpr: Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2))),
     add(game) { games.push(game); },
     games,
     start() {

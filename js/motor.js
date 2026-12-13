@@ -33,8 +33,8 @@
     const W = 400, H = 300, N = 140;
     let pts, prog = 0, active = false, buzzes = 0, level = 0, t0 = 0, seconds = 0, done = false, pointer = null;
     const status = c.el('div', 'status'), canvas = c.el('canvas', 'board');
-    canvas.width = W * 2; canvas.height = H * 2;
-    const ctx = canvas.getContext('2d'); ctx.scale(2, 2);
+    canvas.width = W * App.dpr; canvas.height = H * App.dpr;
+    const ctx = canvas.getContext('2d'); ctx.scale(App.dpr, App.dpr);
     root.append(c.el('div', 'prompt', cfg.prompt), status, canvas);
     function build() {
       const L = cfg.levels[Math.min(level, cfg.levels.length - 1)], p1 = Math.random() * 6.28, p2 = Math.random() * 6.28;

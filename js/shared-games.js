@@ -46,7 +46,7 @@
     const height = x => { const k = Math.min(1, x / 900); return 150 + amp * k * (38 * Math.sin(x / 120) + 22 * Math.sin(x / 47 + 1) + 10 * Math.sin(x / 23)) - Math.min(x, 3000) * 0.0; };
     let x, vx, fuel, coins, items, over, gas, brake, started;
     const status = c.el('div', 'status'), canvas = c.el('canvas', 'board'), row = c.el('div', 'row');
-    canvas.width = W * 2; canvas.height = H * 2; const ctx = canvas.getContext('2d'); ctx.scale(2, 2);
+    canvas.width = W * App.dpr; canvas.height = H * App.dpr; const ctx = canvas.getContext('2d'); ctx.scale(App.dpr, App.dpr);
     const gasB = c.el('button', 'btn big on', '⛽ Gas'), brakeB = c.el('button', 'btn big', '🛑 Brake'); row.append(brakeB, gasB);
     root.append(status, canvas, row, c.el('div', 'keyhelp', '⌨️ → / D gas · ← / A brake'));
     const hold = (b, set) => { b.onpointerdown = e => { e.preventDefault(); set(true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => set(false); };
@@ -102,11 +102,11 @@
       x.drawImage(cv, 0, 0); const a = document.createElement('a'); a.download = 'sketch.png'; a.href = o.toDataURL('image/png'); a.click(); c.good(); });
     root.append(info, stage, bar, c.el('div', 'keyhelp', 'Move your finger over the picture to draw. 📸 saves the photo.'));
     const ctx = cv.getContext('2d');
-    function fit() { const r = stage.getBoundingClientRect(); cv.width = Math.round(r.width * 2); cv.height = Math.round(r.height * 2); paint(); }
+    function fit() { const r = stage.getBoundingClientRect(); cv.width = Math.round(r.width * App.dpr); cv.height = Math.round(r.height * App.dpr); paint(); }
     function paint() {
       ctx.clearRect(0, 0, cv.width, cv.height); ctx.lineCap = ctx.lineJoin = 'round';
       [...strokes, ...(cur ? [cur] : [])].forEach(s => {
-        ctx.strokeStyle = s.col; ctx.lineWidth = s.w * 2; ctx.shadowColor = glow ? s.col : 'transparent'; ctx.shadowBlur = glow ? 18 : 0;
+        ctx.strokeStyle = s.col; ctx.lineWidth = s.w * App.dpr; ctx.shadowColor = glow ? s.col : 'transparent'; ctx.shadowBlur = glow ? 18 : 0;
         ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x * cv.width, y * cv.height) : ctx.moveTo(x * cv.width, y * cv.height));
         if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] * cv.width + .1, s.pts[0][1] * cv.height); ctx.stroke();
       });

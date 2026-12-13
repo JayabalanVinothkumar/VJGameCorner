@@ -1755,16 +1755,19 @@
             wrapper.style.width = `${finalW}px`;
             wrapper.style.height = `${finalH}px`;
 
-            paintCanvas.width = finalW;
-            paintCanvas.height = finalH;
-            outlineCanvas.width = finalW;
-            outlineCanvas.height = finalH;
+            // sharp on Retina screens (iPad): backing store at device resolution, CSS size unchanged
+            const dpr = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)));
+            const pw = finalW * dpr, ph = finalH * dpr;
+            paintCanvas.width = pw;
+            paintCanvas.height = ph;
+            outlineCanvas.width = pw;
+            outlineCanvas.height = ph;
 
             paintCtx.fillStyle = '#FFFFFF';
-            paintCtx.fillRect(0, 0, finalW, finalH);
+            paintCtx.fillRect(0, 0, pw, ph);
 
             if (tempCanvas) {
-                paintCtx.drawImage(tempCanvas, 0, 0, finalW, finalH);
+                paintCtx.drawImage(tempCanvas, 0, 0, pw, ph);
             }
 
             renderOutline();
