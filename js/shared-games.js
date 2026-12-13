@@ -1,7 +1,7 @@
 /* Games on both kids' profiles: Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR. All work offline. */
 (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const both = g => ['aara', 'aathvik'].forEach(who => App.add({ ...g, who, start: (root, c) => g.start(root, c, who) }));
+  const both = g => ['aara', 'aathvik'].forEach(who => App.add({ ...g, id: g.id + '-' + who, who, start: (root, c) => g.start(root, c, who) }));
 
   /* ---------- Tic Tac Toe ---------- */
   const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
