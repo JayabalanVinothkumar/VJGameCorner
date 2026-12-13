@@ -440,3 +440,55 @@ body.woodmode .chesswood { background:none; box-shadow:none; padding:6px; }
   .chesswood .chess { grid-column:1; grid-row:1 / span 4; width:min(calc(100dvh - 190px), 600px); }
   .chesswood > :not(.chess) { grid-column:2; }
 }
+
+/* ---------- Code Quest ---------- */
+.cq { display:flex; flex-direction:column; gap:10px; width:100%; }
+.cq-left, .cq-right { display:flex; flex-direction:column; align-items:center; gap:8px; min-width:0; }
+.cq-right { width:100%; }
+.cq-board { --cols:5; --rows:3; display:grid; grid-template-columns:repeat(var(--cols),1fr); gap:3px; padding:8px; border-radius:24px; background:var(--glass); border:1px solid var(--edge); box-shadow:var(--lift);
+  width:min(100%, calc(var(--cols) * 15dvh), 560px); }
+.cq-tile { position:relative; aspect-ratio:1; display:grid; place-items:center; font-size:clamp(18px, 4.2dvh, 40px); border-radius:12px; background:linear-gradient(135deg,#fef3c7,#fde68a); }
+.cq-tile.bush { background:linear-gradient(135deg,#bbf7d0,#4ade80); }
+.cq-bot { font-size:clamp(22px, 5dvh, 48px); transition:transform .25s var(--spring); } .cq-bot.bump { animation:cqbump .3s; }
+@keyframes cqbump { 30% { transform:translateX(-6px) rotate(-8deg); } 70% { transform:translateX(6px) rotate(8deg); } }
+.cq-nose { position:absolute; left:50%; top:50%; margin:-.5em 0 0 -.5em; width:1em; height:1em; line-height:1; text-align:center; font-size:clamp(12px, 2.6dvh, 22px); color:#ef4444; pointer-events:none; }
+.cq-hint { max-width:560px; text-align:center; font-size:clamp(14px,2.2dvh,18px); font-weight:600; min-height:2.6em; }
+.cq-levels { gap:6px; } .cq-levels .btn { min-width:52px; padding:8px 14px; min-height:48px; }
+.cq-box { width:100%; max-width:640px; padding:8px 10px; border-radius:20px; background:var(--glass); border:1px solid var(--edge); max-height:25dvh; overflow:auto; }
+.cq-func { background:rgba(167,139,250,.22); }
+.cq-title { font-size:13px; font-weight:700; opacity:.7; margin-bottom:4px; }
+.cq-slot { min-height:46px; padding:5px; border-radius:14px; border:2px dashed rgba(100,116,139,.35); display:flex; flex-direction:column; gap:5px; cursor:pointer; }
+.cq-slot.active { border-color:var(--accent); background:rgba(255,255,255,.5); }
+.cq-empty { opacity:.5; font-size:14px; padding:6px; }
+.cq-block { border-radius:14px; padding:6px 8px; background:#e0f2fe; border:2px solid #7dd3fc; }
+.cq-block.t-left, .cq-block.t-right { background:#fce7f3; border-color:#f9a8d4; } .cq-block.t-rep { background:#fef9c3; border-color:#facc15; }
+.cq-block.t-if { background:#dcfce7; border-color:#4ade80; } .cq-block.t-call { background:#ede9fe; border-color:#a78bfa; }
+.cq-head { display:flex; align-items:center; gap:6px; font-weight:700; font-size:16px; } .cq-head .cq-x { margin-left:auto; }
+.cq-x { border:0; background:rgba(0,0,0,.08); border-radius:50%; width:32px; height:32px; font-size:14px; }
+.cq-n { border:0; width:36px; height:36px; border-radius:50%; background:#fff; font-size:20px; font-weight:700; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.cq-count { min-width:1.4em; text-align:center; font-size:20px; }
+.cq-cond { border:0; border-radius:12px; padding:6px 12px; background:#fff; font-weight:700; font-size:16px; box-shadow:0 1px 4px rgba(0,0,0,.2); }
+.cq-else { font-weight:700; font-size:14px; padding:2px 6px; }
+.cq-code { width:100%; max-width:640px; margin:0; padding:12px 14px; border-radius:20px; background:#0f172a; color:#a7f3d0; font:600 15px/1.45 ui-monospace,Menlo,monospace; text-align:left; max-height:25dvh; overflow:auto; }
+.cq-palette { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; } .cq-pal { min-width:104px; }
+.cq-ctl .btn.big { min-height:64px; font-size:20px; padding:10px 20px; }
+@media (min-width:900px) and (orientation:landscape) {
+  .cq { flex-direction:row; align-items:center; justify-content:center; gap:22px; }
+  .cq-left { flex:0 0 46%; } .cq-right { flex:1 1 0; }
+  .cq-board { width:min(100%, calc(var(--cols) * 15dvh), 520px); }
+  .cq-box { max-height:22dvh; } .cq-code { max-height:36dvh; }
+}
+
+/* ---------- Flashcards and Languages ---------- */
+.fc-card { display:block; width:min(100%, 440px); height:min(46dvh, 300px); margin:10px auto; border:0; background:none; perspective:1000px; padding:0; cursor:pointer; }
+.fc-inner { position:relative; width:100%; height:100%; transition:transform .5s var(--spring); transform-style:preserve-3d; }
+.fc-card.flip .fc-inner { transform:rotateY(180deg); }
+.fc-face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:14px; border-radius:30px; background:var(--glass-strong); border:1px solid var(--edge); box-shadow:var(--lift); text-align:center; }
+.fc-back { transform:rotateY(180deg); background:linear-gradient(135deg, #fef9c3, #fde68a); }
+.fc-big { font-size:clamp(46px, 12dvh, 110px); line-height:1.05; font-weight:800; }
+.fc-small { font-size:clamp(16px, 3dvh, 24px); font-weight:600; opacity:.75; }
+.fc-dot { display:inline-block; width:1.4em; height:1.4em; border-radius:50%; box-shadow:0 4px 10px rgba(0,0,0,.25); }
+.lg-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; background:var(--glass-strong); border:1px solid var(--edge); border-radius:30px; box-shadow:var(--lift); }
+.lg-word { font-size:clamp(30px, 6dvh, 54px); font-weight:800; }
+.lg-stage { display:flex; flex-direction:column; align-items:center; }
+@media (orientation:landscape) and (max-height:820px) { .lg-card { height:min(30dvh, 210px); } .lg-card .fc-big { font-size:clamp(40px, 9dvh, 80px); } .lg-word { font-size:clamp(26px, 5dvh, 40px); } .lg-stage .btn.big { min-height:60px; } }
