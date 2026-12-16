@@ -492,3 +492,32 @@ body.woodmode .chesswood { background:none; box-shadow:none; padding:6px; }
 .lg-word { font-size:clamp(30px, 6dvh, 54px); font-weight:800; }
 .lg-stage { display:flex; flex-direction:column; align-items:center; }
 @media (orientation:landscape) and (max-height:820px) { .lg-card { height:min(30dvh, 210px); } .lg-card .fc-big { font-size:clamp(40px, 9dvh, 80px); } .lg-word { font-size:clamp(26px, 5dvh, 40px); } .lg-stage .btn.big { min-height:60px; } }
+
+/* ---------- Tamil ---------- */
+.ta-stage { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; }
+.ta-stages .btn { font-size:16px; }
+.ta-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; background:var(--glass-strong, rgba(255,255,255,.8)); border-radius:30px; border:1px solid var(--edge); box-shadow:var(--lift); height:auto; min-height:min(40dvh,300px); padding:14px; }
+.ta-letter { font-size:clamp(70px, 15dvh, 150px); line-height:1.1; font-weight:700; font-family:"Tamil Sangam MN","Noto Sans Tamil","Latha",system-ui,sans-serif; color:var(--accent, #db2777); }
+.ta-word { font-size:clamp(36px, 7dvh, 64px); font-weight:700; }
+.ta-eg { font-size:clamp(20px,3.4dvh,28px); } .ta-eg span { opacity:.65; font-size:.75em; }
+.ta-strip { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; max-width:640px; }
+.ta-chip { min-width:48px; height:48px; border-radius:14px; border:1px solid var(--edge); background:var(--glass); font-size:22px; font-weight:700; }
+.ta-chip.on { background:var(--accent, #db2777); color:#fff; }
+.ta-q .ta-letter { font-size:clamp(70px, 13dvh, 130px); }
+.ta-opts .btn.big { display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:clamp(24px,4dvh,38px); min-width:130px; }
+.ta-pic { font-size:1.4em; line-height:1.1; }
+.ta-opts.col { display:flex; flex-direction:column; gap:10px; width:min(100%, 640px); }
+.ta-long { width:100%; font-size:20px; text-align:center; padding:14px; white-space:normal; line-height:1.35; }
+.ta-long.wrong { background:#fecaca; }
+.ta-big { font-size:clamp(24px,4dvh,34px); font-weight:700; text-align:center; padding:14px 18px; border-radius:22px; background:var(--glass); border:1px solid var(--edge); max-width:680px; line-height:1.4; }
+.ta-big.num { font-size:clamp(60px,12dvh,110px); padding:6px 30px; }
+.ta-note { min-height:1.4em; font-style:italic; text-align:center; max-width:640px; opacity:.85; }
+@media (min-width:900px) and (orientation:landscape) {
+  .ta-stage { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:22px; align-items:center; }
+  .ta-stage > .status, .ta-stage > .prompt { grid-column:1 / -1; }
+  .ta-card { grid-row:span 2; min-height:0; height:auto; padding:10px; }
+  .ta-card .ta-letter { font-size:clamp(60px, 14dvh, 130px); }
+  .ta-stage > .ta-q, .ta-stage > .ta-opts:not(.col) { grid-column:1 / -1; }
+  .ta-stage:has(.ta-opts.col) { display:flex; }
+}
+.ta-q { margin-bottom:14px; } .ta-long { font-size:clamp(20px,3dvh,26px); }
