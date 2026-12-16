@@ -35,6 +35,7 @@
     svg.innerHTML = out; document.body.append(svg);
   }
   const pieceSVG = p => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#cp-${Chess.colourOf(p)}${p.toLowerCase()}"/></svg>`;
+  App.chessArt = { sprite, pieceSVG };
 
   App.add({ who, id: 'chess', title: 'Chess', icon: '♞', blurb: 'You vs computer', start(root, c) {
     const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };

@@ -521,3 +521,13 @@ body.woodmode .chesswood { background:none; box-shadow:none; padding:6px; }
   .ta-stage:has(.ta-opts.col) { display:flex; }
 }
 .ta-q { margin-bottom:14px; } .ta-long { font-size:clamp(20px,3dvh,26px); }
+/* chess puzzles */
+.chess .cell.hint { box-shadow:inset 0 0 0 5px #22c55e; }
+.chess .cell.sel { animation:pzglow 1s ease-in-out infinite alternate; } @keyframes pzglow { to { filter:brightness(1.15); } }
+.pz-chips { gap:6px; flex-wrap:wrap; justify-content:center; }
+.pz-chip { min-width:46px; height:46px; padding:0 8px; border-radius:14px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.12); color:#fff; font-weight:700; font-size:15px; }
+.pz-chip.done { background:rgba(244,197,66,.25); } .pz-chip.on { background:#f4c542; color:#3a281b; }
+@media (min-width:900px) and (orientation:landscape) { .chesswood .chess { grid-row:1 / span 5; } }
+.pz-chips { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; padding:4px 2px; scrollbar-width:none; }
+.pz-chip { flex:0 0 auto; }
+@media (min-width:700px) and (orientation:portrait) { .chesswood:has(.pz-chips) { width:min(100%, calc(var(--board) - 100px)); } .chesswood:has(.pz-chips) .chessbubble { margin:2px 4px 6px; } }
