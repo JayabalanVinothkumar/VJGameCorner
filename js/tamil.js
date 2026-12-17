@@ -161,5 +161,78 @@
     paint();
   }});
 
+
+  /* ---- Tamil tracing: trace each letter over a dotted guide ---- */
+  function trace(root, c, who) {
+    const little = who === 'aara', SIZE = 400, STEP = 7, D = App.dpr;
+    const SETS = [{ name: 'அ · Vowels', list: VOWELS }, { name: 'க · Consonants', list: CONS },
+      ...(little ? [] : [{ name: 'கா · Letter + vowel', list: COMBOS.map(x => ({ ...x, word: '', e: '' })) }, { name: '🐶 Words', list: WORDS.map(x => ({ ...x, word: x.ch, wtr: x.tr })) }])];
+    const INKS = ['#db2777', '#7c3aed', '#2563eb', '#059669', '#ea580c', '#dc2626'];
+    let set = 0, idx = 0, mask, targets, outside, samples, drawing = false, last = null, done = false, ink;
+    const tabs = c.el('div', 'row'), info = c.el('div', 'ta-eg ta-trace-eg'), status = c.el('div', 'status');
+    const canvas = c.el('canvas', 'board ta-trace'); canvas.width = canvas.height = SIZE * D;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.scale(D, D);
+    const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), again = c.el('button', 'btn big', '🧽 Again'), hear = c.el('button', 'btn big', '🔊'), next = c.el('button', 'btn big on', '▶');
+    row.append(prev, again, hear, next); root.append(tabs, info, canvas, status, row);
+    const item = () => SETS[set].list[idx];
+    function paintTabs() { tabs.innerHTML = ''; SETS.forEach((S, k) => { const b = c.el('button', 'btn' + (k === set ? ' on' : ''), S.name); b.dataset.set = k; b.onclick = () => { set = k; idx = 0; draw(); }; tabs.append(b); }); }
+    let gx = SIZE / 2, gy = SIZE / 2;
+    function guide(ch) {
+      const fam = '"Tamil Sangam MN","Noto Sans Tamil","Latha",system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      let fs = 300; ctx.font = `700 ${fs}px ${fam}`;
+      const box = () => { const m = ctx.measureText(ch); return [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, m]; };
+      let [w, h] = box(); const k = Math.min(SIZE * .8 / w, SIZE * .74 / h); fs = Math.floor(fs * k); ctx.font = `700 ${fs}px ${fam}`;
+      const [, , m] = box();
+      gx = SIZE / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+      gy = SIZE / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    }
+    function draw() {
+      const x = item(); done = false; outside = 0; samples = 0; ink = INKS[(set * 7 + idx) % INKS.length];
+      ctx.clearRect(0, 0, SIZE, SIZE); guide(x.ch);
+      ctx.fillStyle = '#000'; ctx.fillText(x.ch, gx, gy);
+      const px = ctx.getImageData(0, 0, SIZE * D, SIZE * D).data, at = (X, Y) => px[((Math.round(Y) * D) * SIZE * D + Math.round(X) * D) * 4 + 3];
+      mask = (X, Y) => X >= 0 && Y >= 0 && X < SIZE && Y < SIZE && at(X, Y) > 40;
+      targets = []; for (let y = 0; y < SIZE; y += STEP) for (let X = 0; X < SIZE; X += STEP) if (at(X, y) > 200) targets.push({ x: X, y, hit: false });
+      canvas.dataset.pts = JSON.stringify(targets.map(t => [t.x, t.y]));
+      ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.fillStyle = '#eef2f7'; ctx.fillText(x.ch, gx, gy);
+      ctx.setLineDash([6, 7]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#94a3b8'; ctx.strokeText(x.ch, gx, gy); ctx.setLineDash([]);
+      const st = c.bestFor(`.${set}.${idx}`);
+      info.innerHTML = x.word ? `${x.e} <b>${x.word}</b> <span>${x.wtr || x.tr}${x.en ? ' · ' + x.en : ''}</span>` : `<b>${x.ch}</b> <span>“${x.tr}”</span>`;
+      status.textContent = `${idx + 1} of ${SETS[set].list.length} · Trace the letter with your finger${st ? ' · ' + '⭐'.repeat(st) : ''}`;
+      paintTabs(); speak(x.ch); c.say(`Trace ${x.tr}`);
+    }
+    const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * SIZE / r.width, (e.clientY - r.top) * SIZE / r.height]; };
+    const brush = little ? 40 : 30, reach = little ? 20 : 15;
+    function stroke(p) {
+      ctx.globalCompositeOperation = 'source-atop'; ctx.strokeStyle = ink; ctx.lineWidth = brush; ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+      const n = Math.max(1, Math.ceil(Math.hypot(p[0] - last[0], p[1] - last[1]) / 4));
+      for (let i = 0; i <= n; i++) {
+        const X = last[0] + (p[0] - last[0]) * i / n, Y = last[1] + (p[1] - last[1]) * i / n;
+        samples++; if (!mask(X, Y) && !mask(X + 8, Y) && !mask(X - 8, Y) && !mask(X, Y + 8) && !mask(X, Y - 8)) outside++;
+        targets.forEach(t => { if (!t.hit && Math.abs(t.x - X) < reach && Math.abs(t.y - Y) < reach) t.hit = true; });
+      }
+      last = p;
+      const cover = targets.filter(t => t.hit).length / targets.length;
+      if (!done && cover > (little ? .8 : .86)) {
+        const messy = outside / samples;
+        if (messy > (little ? .45 : .3)) { status.textContent = 'Nearly! Try to stay inside the dotted lines 🧽'; return; }
+        done = true; const st = messy < .12 ? 3 : messy < .25 ? 2 : 1; c.record(st, false, `.${set}.${idx}`);
+        c.good(); speak(item().ch); status.textContent = `${'⭐'.repeat(st)} அருமை! Beautiful! Tap ▶ for the next one`; canvas.classList.add('ta-done');
+        c.wait(() => canvas.classList.remove('ta-done'), 900);
+        if (SETS[set].list.every((_, k) => c.bestFor(`.${set}.${k}`))) c.wait(() => c.win('All traced!', `You traced every letter in ${SETS[set].name.split(' · ')[1]}`, () => { if (set < SETS.length - 1) set++; idx = 0; draw(); }, '🪔'), 900);
+      }
+    }
+    c.on(canvas, 'pointerdown', e => { e.preventDefault(); drawing = true; last = pos(e); stroke(last); });
+    c.on(canvas, 'pointermove', e => { if (drawing) stroke(pos(e)); });
+    c.on(window, 'pointerup', () => { drawing = false; }); c.on(window, 'pointercancel', () => { drawing = false; });
+    prev.onclick = () => { idx = (idx + SETS[set].list.length - 1) % SETS[set].list.length; draw(); };
+    next.onclick = () => { idx = (idx + 1) % SETS[set].list.length; draw(); };
+    again.onclick = draw; hear.onclick = () => speak(item().word ? `${item().ch}. ${item().word}` : item().ch);
+    draw();
+  }
+  ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamiltrace-' + who, title: 'Tamil Tracing', icon: '✍️', blurb: 'Trace அ ஆ இ', start: (root, c) => trace(root, c, who) }));
   ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamil-' + who, title: 'Learn Tamil', icon: '🪔', blurb: 'அ ஆ இ from the start', start: (root, c) => kids(root, c, who) }));
 })();
