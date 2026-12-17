@@ -531,3 +531,14 @@ body.woodmode .chesswood { background:none; box-shadow:none; padding:6px; }
 .pz-chips { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; padding:4px 2px; scrollbar-width:none; }
 .pz-chip { flex:0 0 auto; }
 @media (min-width:700px) and (orientation:portrait) { .chesswood:has(.pz-chips) { width:min(100%, calc(var(--board) - 100px)); } .chesswood:has(.pz-chips) .chessbubble { margin:2px 4px 6px; } }
+/* Tamil tracing */
+.ta-trace { touch-action:none; background:#fff; border-radius:28px; box-shadow:var(--lift); cursor:crosshair; }
+.ta-trace.ta-done { animation:pop .5s var(--spring); }
+.ta-trace-eg { min-height:1.5em; }
+canvas.ta-trace { width:min(100%, calc(var(--board) - 150px)) !important; height:auto !important; aspect-ratio:1; }
+@media (min-width:900px) and (orientation:landscape) {
+  #view[data-level="2"]:has(.ta-trace) { display:grid; grid-template-columns:auto minmax(280px, 1fr); column-gap:26px; align-content:center; justify-content:center; }
+  #view:has(.ta-trace) > * { grid-column:2; }
+  #view:has(.ta-trace) > canvas.ta-trace { grid-column:1; grid-row:1 / span 4; width:min(calc(100dvh - 190px), 560px) !important; }
+}
+@media (min-width:700px) and (orientation:portrait) { canvas.ta-trace { width:min(100%, calc(var(--board) - 170px)) !important; } #view:has(.ta-trace) { overflow-x:clip; } }

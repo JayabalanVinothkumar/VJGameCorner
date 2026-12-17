@@ -1,5 +1,5 @@
 /* Offline support: keeps the app and the offline games on the device. Bump VERSION when files change. */
-const VERSION = 'vjgc-v10';
+const VERSION = 'vjgc-v11';
 const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'js/core.js', 'js/aaradhana.js', 'js/aathvik.js', 'js/kids-more.js', 'js/aara-creative.js', 'js/motor.js', 'js/aara-numbers.js', 'js/shared-games.js', 'js/aathvik-code.js', 'js/kids-learn.js', 'js/tamil.js', 'js/online.js',
   'js/words5.js', 'js/chess-engine.js', 'js/vinoth.js', 'js/aathvik-chess.js', 'manifest.webmanifest', 'icon.png'];
 const EXTERNAL = [
