@@ -1,7 +1,7 @@
 /* More offline games for the kids. */
 (() => {
   /* ---------- shared: "tap the right answer" rounds ---------- */
-  function rounds(root, c, total, make, spoken) {
+  function rounds(root, c, total, make) {
     let n = 0, q;
     const stars = c.el('div', 'status'), prompt = c.el('div', 'prompt'), show = c.el('div'), opts = c.el('div', 'row');
     root.append(stars, prompt, show, opts);
@@ -18,9 +18,8 @@
         b.dataset.ok = right ? '1' : '';
         b.onclick = () => {
           if (locked) return;
-          if (!right) { c.bad(); if (spoken) c.say('Try again'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+          if (!right) { c.bad(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
           locked = true; b.classList.add('on'); c.good(); n++; paintStars();
-          if (spoken) c.say(c.pick(['Well done!', 'Super!', 'Yes!']));
           c.wait(() => {
             if (n >= total) c.win('You did it!', `${total} stars!`, () => { n = 0; next(); });
             else next();
@@ -28,58 +27,12 @@
         };
         opts.append(b);
       });
-      if (spoken) c.say(q.ask);
     }
     next();
   }
 
   /* ---------- Aaradhana ---------- */
   const aara = 'aara';
-
-  App.add({ who: aara, id: 'shadow', title: 'Shadow Match', icon: '👤', blurb: 'Whose shadow?', start(root, c) {
-    const THINGS = ['🐘','🦒','🐢','🦆','🐇','🐳','🦋','🐌','🚗','✈️','🚲','🍎','🍌','☂️','🌵','🔑'];
-    rounds(root, c, 8, prev => {
-      let a; do { a = c.pick(THINGS); } while (prev && a === prev.answer);
-      const shadow = c.el('div', 'card pics shadow', a);
-      return { ask: 'Whose shadow is this?', show: shadow, answer: a, options: c.shuffle([a, ...c.shuffle(THINGS.filter(x => x !== a)).slice(0, 2)]) };
-    }, true);
-  }});
-
-  App.add({ who: aara, id: 'oddone', title: 'Odd One Out', icon: '🙃', blurb: 'Which is different?', start(root, c) {
-    const GROUPS = [['🐶','🐱','🐰','🐮','🐷'], ['🍎','🍌','🍇','🍓','🍊'], ['🚗','🚌','🚲','🚂','🚁'], ['👕','👖','👗','🧦','🧢'], ['⚽','🏀','🎾','🏐','🏈']];
-    rounds(root, c, 8, () => {
-      const [g, other] = c.shuffle(GROUPS);
-      const odd = c.pick(other);
-      return { ask: 'Which one does not belong?', answer: odd, options: c.shuffle([odd, ...c.shuffle(g).slice(0, 3)]) };
-    }, true);
-  }});
-
-  App.add({ who: aara, id: 'feed', title: 'Feed the Bunny', icon: '🥕', blurb: 'Count them out', start(root, c) {
-    const ROUNDS = 5;
-    let round = 0, want = 0, got = 0, busy = false;
-    const stars = c.el('div', 'status'), prompt = c.el('div', 'prompt'), bunny = c.el('div', 'card pics', '🐰'), count = c.el('div', 'word'), row = c.el('div', 'row');
-    const carrot = c.el('button', 'btn big', '🥕'), done = c.el('button', 'btn big', '✅');
-    carrot.setAttribute('aria-label', 'Give a carrot'); done.setAttribute('aria-label', 'Finished');
-    row.append(carrot, done); root.append(stars, prompt, bunny, count, row);
-    function next() {
-      want = 1 + c.rand(9); got = 0; busy = false;
-      stars.textContent = '⭐'.repeat(round) + '☆'.repeat(ROUNDS - round);
-      prompt.textContent = `Give the bunny ${want} carrot${want > 1 ? 's' : ''}`; prompt.dataset.want = want;
-      bunny.textContent = '🐰'; count.textContent = '0';
-      c.say(prompt.textContent);
-    }
-    carrot.onclick = () => {
-      if (busy || got >= 12) return;
-      got++; bunny.textContent = '🐰 ' + '🥕'.repeat(got); count.textContent = got; c.tone(400 + got * 40, 0.1); c.say(String(got));
-    };
-    done.onclick = () => {
-      if (busy) return;
-      if (got !== want) { c.bad(); c.say(got > want ? 'Too many. Try again' : 'Not enough. Try again'); got = 0; bunny.textContent = '🐰'; count.textContent = '0'; return; }
-      busy = true; round++; c.good(); c.say('Yummy!'); bunny.textContent = '🐰💕';
-      c.wait(() => { if (round >= ROUNDS) c.win('Full tummy!', 'The bunny is happy', () => { round = 0; next(); }); else next(); }, 1000);
-    };
-    next();
-  }});
 
   App.add({ who: aara, id: 'maze', title: 'Bunny Maze', icon: '🌀', blurb: 'Find the carrot', start(root, c) {
     const N = 6;
@@ -203,78 +156,6 @@
   /* ---------- Aathvik ---------- */
   const boy = 'aathvik';
   const bestText = v => v === null ? '' : ` · Best ${v}`;
-
-  App.add({ who: boy, id: 'noughts', title: 'Noughts & Crosses', icon: '❌', blurb: 'Beat the computer', start(root, c) {
-    const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    const status = c.el('div', 'prompt'), board = c.el('div', 'grid ttt'), fresh = c.el('button', 'btn', 'New game');
-    root.append(status, board, fresh);
-    let g, busy, over, game = 0;
-    const winner = () => { for (const [a, b, d] of LINES) if (g[a] && g[a] === g[b] && g[a] === g[d]) return g[a]; return g.every(Boolean) ? 'draw' : ''; };
-    const finisher = p => LINES.map(l => l.filter(i => !g[i]).length === 1 && l.filter(i => g[i] === p).length === 2 ? l.find(i => !g[i]) : -1).find(i => i >= 0);
-    function computer() {
-      const free = g.map((v, i) => v ? -1 : i).filter(i => i >= 0);
-      let m = finisher('O');
-      if (m === undefined) m = finisher('X');
-      if (m === undefined) m = Math.random() < 0.65 && !g[4] ? 4 : c.pick(free);   // beatable on purpose
-      return m;
-    }
-    const draw = () => [...board.children].forEach((b, i) => { b.textContent = g[i]; b.classList.toggle('o', g[i] === 'O'); });
-    function check() {
-      draw();
-      const w = winner();
-      if (!w) return false;
-      over = true;
-      c.win(w === 'X' ? 'You win!' : w === 'O' ? 'Computer wins' : 'Draw', 'Good game', begin, w === 'X' ? '🎉' : w === 'O' ? '🤖' : '🤝');
-      return true;
-    }
-    for (let i = 0; i < 9; i++) {
-      const b = c.el('button', 'cell'); b.setAttribute('aria-label', 'square ' + (i + 1));
-      b.onclick = () => {
-        if (busy || over || g[i]) return;
-        g[i] = 'X'; c.tone(520, 0.07);
-        if (check()) return;
-        busy = true; status.textContent = 'Computer…';
-        const mine = game;
-        c.wait(() => { if (mine !== game) return; g[computer()] = 'O'; c.tone(330, 0.07); if (!check()) status.textContent = 'Your turn (X)'; busy = false; }, 450);
-      };
-      board.append(b);
-    }
-    function begin() { game++; g = Array(9).fill(''); busy = over = false; status.textContent = 'Your turn (X)'; draw(); }
-    fresh.onclick = begin;
-    begin();
-  }});
-
-  App.add({ who: boy, id: 'mole', title: 'Whack-a-Mole', icon: '🐹', blurb: '30 seconds', start(root, c) {
-    const status = c.el('div', 'status'), board = c.el('div', 'grid holes'), go = c.el('button', 'btn on', 'Start');
-    root.append(status, board, go);
-    let score = 0, left = 0, current = -1, age = 0;
-    const holes = Array.from({ length: 9 }, (_, i) => {
-      const b = c.el('button', 'cell', '🕳️'); b.setAttribute('aria-label', 'hole ' + (i + 1));
-      b.onpointerdown = () => {
-        if (left <= 0 || i !== current) return;
-        score++; c.tone(700, 0.08); b.textContent = '💥'; b.classList.remove('up'); current = -1;
-        c.wait(() => { if (current !== i) b.textContent = '🕳️'; }, 200); show();
-      };
-      board.append(b); return b;
-    });
-    const show = () => { status.textContent = `⏱ ${left}s · Score ${score}${bestText(c.best())}`; };
-    function pop() {
-      if (current >= 0) { holes[current].textContent = '🕳️'; holes[current].classList.remove('up'); }
-      let n; do { n = c.rand(9); } while (n === current);
-      current = n; holes[n].textContent = '🐹'; holes[n].classList.add('up'); age = 0;
-    }
-    function stop() {
-      if (current >= 0) { holes[current].textContent = '🕳️'; holes[current].classList.remove('up'); }
-      current = -1; go.disabled = false;
-      const record = c.record(score, false);
-      c.win(record && score ? 'New best!' : 'Time!', `${score} moles`, begin, record && score ? '🎉' : '🐹');
-    }
-    c.every(() => { if (left > 0 && ++age >= Math.max(5, 10 - score / 5)) pop(); }, 100);
-    c.every(() => { if (left > 0) { left--; show(); if (!left) stop(); } }, 1000);
-    function begin() { score = 0; left = 30; go.disabled = true; show(); pop(); }
-    go.onclick = begin;
-    status.textContent = 'Tap the moles as fast as you can';
-  }});
 
   App.add({ who: boy, id: 'breakout', title: 'Brick Breaker', icon: '🧱', blurb: 'Clear the wall', start(root, c) {
     const W = 360, H = 440, PW = 76, R = 7, COLS = 7;

@@ -172,25 +172,6 @@
     begin();
   }});
 
-  /* ---------- Aaradhana: bubble wrap ---------- */
-  App.add({ who: 'aara', id: 'bubbles', title: 'Bubble Wrap', icon: '🫧', blurb: 'Pop them all', start(root, c) {
-    let left;
-    const status = c.el('div', 'status'), grid = c.el('div', 'grid bubbles');
-    root.append(c.el('div', 'prompt', 'Pop every bubble'), status, grid, c.el('div', 'keyhelp', 'Tap, or slide your finger across to pop many'));
-    function pop(b) {
-      if (!b || !b.classList.contains('popb') || b.classList.contains('popped')) return;
-      b.classList.add('popped'); c.tone(300 + c.rand(500), 0.07); left--; status.textContent = `${left} to go`;
-      if (!left) { c.say('Pop pop pop!'); c.wait(() => c.win('All popped!', 'What a lot of bubbles', begin, '🫧'), 400); }
-    }
-    c.on(grid, 'pointerdown', e => { grid.releasePointerCapture?.(e.pointerId); pop(document.elementFromPoint(e.clientX, e.clientY)); });
-    c.on(grid, 'pointermove', e => { if (e.buttons || e.pointerType === 'touch') pop(document.elementFromPoint(e.clientX, e.clientY)); });
-    function begin() {
-      grid.innerHTML = ''; left = 30; status.textContent = `${left} to go`;
-      for (let i = 0; i < 30; i++) { const b = c.el('div', 'popb'); b.style.setProperty('--h', c.rand(360)); grid.append(b); }
-    }
-    begin();
-  }});
-
   /* ---------- Aaradhana: pour the juice ---------- */
   App.add({ who: 'aara', id: 'pour', title: 'Pour the Juice', icon: '🧃', blurb: 'Hold, then let go', start(root, c) {
     const JUICES = ['#fb923c', '#ef4444', '#a3e635', '#a855f7', '#facc15'], ROUNDS = 5;

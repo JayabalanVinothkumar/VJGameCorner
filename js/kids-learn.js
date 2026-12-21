@@ -1,6 +1,5 @@
-/* Flashcards and Languages for both kids. Works offline (speech uses the device's own voices when present). */
+/* Flashcards and Languages for both kids. Works offline (recorded voices, see js/voice.js). */
 (() => {
-  const speak = (text, lang) => { try { const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no voices: fine */ } };
 
   /* ---------- Flashcards ---------- */
   const CARD = (fb, fs, bb, bs) => ({ fb, fs: fs || '', bb, bs: bs || '' });
@@ -23,6 +22,9 @@
     }
   };
 
+  /* what the voice says for the back of a card */
+  const spoken = x => /^\d+$/.test(x.bb) && /^[A-Z]/.test(x.bs) ? x.bs : /[a-z]/i.test(x.bs) ? [x.bb, x.bs] : x.bb;
+
   function flashcards(root, c, who) {
     const decks = DECKS[who], names = Object.keys(decks);
     let queue, total, flipped, current;
@@ -38,7 +40,7 @@
       status.textContent = `${total - queue.length} of ${total} learned`; again.disabled = got.disabled = true;
       [...pick.children].forEach((b, i) => b.classList.toggle('on', i === deckIndex));
     }
-    function flip() { flipped = !flipped; card.classList.toggle('flip', flipped); again.disabled = got.disabled = !flipped; c.tone(flipped ? 520 : 400, .05); if (flipped) speak(back.textContent.replace(/\s+/g, ' '), 'en-GB'); }
+    function flip() { flipped = !flipped; card.classList.toggle('flip', flipped); again.disabled = got.disabled = !flipped; c.tone(flipped ? 520 : 400, .05); if (flipped) c.say(spoken(current)); }
     function next(known) {
       if (!flipped) return; const cur = queue.shift();
       if (known) c.good(); else { c.bad(); queue.splice(Math.min(3, queue.length), 0, cur); }
@@ -52,7 +54,7 @@
   }
 
   /* ---------- Languages ---------- */
-  const LANGS = { de: ['🇩🇪', 'German', 'de-DE'], fr: ['🇫🇷', 'French', 'fr-FR'], es: ['🇪🇸', 'Spanish', 'es-ES'], ta: ['🇮🇳', 'Tamil', 'ta-IN'] };
+  const LANGS = { de: ['🇩🇪', 'German'], fr: ['🇫🇷', 'French'], es: ['🇪🇸', 'Spanish'], ta: ['🇮🇳', 'Tamil'] };
   const W = (e, en, de, fr, es, ta, tr) => ({ e, en, de, fr, es, ta, tr });
   const TOPICS = {
     '🐶 Animals': [W('🐶', 'dog', 'der Hund', 'le chien', 'el perro', 'நாய்', 'naai'), W('🐱', 'cat', 'die Katze', 'le chat', 'el gato', 'பூனை', 'poonai'), W('🐮', 'cow', 'die Kuh', 'la vache', 'la vaca', 'பசு', 'pasu'), W('🐴', 'horse', 'das Pferd', 'le cheval', 'el caballo', 'குதிரை', 'kudhirai'),
@@ -84,7 +86,7 @@
     function learn() {
       const list = TOPICS[topic], w = list[i % list.length];
       const card = c.el('button', 'fc-card lg-card'); card.innerHTML = `<div class="fc-big">${w.e}</div><div class="lg-word">${word(w)}</div>${pron(w) ? `<div class="fc-small">${pron(w)}</div>` : ''}<div class="fc-small">${w.en}</div>`;
-      card.onclick = () => speak(word(w).replace(/^(der|die|das|le|la|el|l')\s?/, '$&'), LANGS[lang][2]);
+      card.onclick = () => c.say(word(w), lang);
       const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), next = c.el('button', 'btn big on', '▶'), say = c.el('button', 'btn big', '🔊');
       prev.onclick = () => { i = (i + list.length - 1) % list.length; paint(); }; next.onclick = () => { i = (i + 1) % list.length; paint(); }; say.onclick = card.onclick; row.append(prev, say, next);
       stage.append(c.el('div', 'status', `${i % list.length + 1} of ${list.length} · tap the card to hear it`), card, row); card.onclick(); c.tone(420, .05);
@@ -94,7 +96,7 @@
       const card = c.el('div', 'fc-card lg-card'); card.innerHTML = `<div class="fc-big">${w.e}</div><div class="fc-small">${w.en}</div>`;
       const row = c.el('div', 'row'); let locked = false;
       opts.forEach(o => { const b = c.el('button', 'btn big', word(o)); b.dataset.ok = o === w ? '1' : '';
-        b.onclick = () => { if (locked) return; speak(word(o), LANGS[lang][2]);
+        b.onclick = () => { if (locked) return; c.say(word(o), lang);
           if (o !== w) { c.bad(); b.classList.add('shake'); return; }
           locked = true; b.classList.add('on'); c.good(); round++; ok++; c.wait(() => round >= 8 ? c.win('Sprachprofi!', `${ok} words right`, () => { round = 0; ok = 0; paint(); }, '🌍') : paint(), 900); };
         row.append(b); });
@@ -102,6 +104,11 @@
     }
     paint();
   }
+
+  App.voiced.push(() => ({
+    en: Object.values(DECKS).flatMap(d => Object.values(d).flat()).flatMap(x => spoken(x)),
+    ...Object.fromEntries(Object.keys(LANGS).map(l => [l, Object.values(TOPICS).flat().map(w => w[l])]))
+  }));
 
   ['aara', 'aathvik'].forEach(who => {
     App.add({ who, id: 'flashcards-' + who, title: 'Flashcards', icon: '🃏', blurb: 'Flip and learn', start: (root, c) => flashcards(root, c, who) });

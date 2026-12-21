@@ -35,67 +35,136 @@
     svg.innerHTML = out; document.body.append(svg);
   }
   const pieceSVG = p => `<svg viewBox="0 0 100 100" aria-hidden="true"><use href="#cp-${Chess.colourOf(p)}${p.toLowerCase()}"/></svg>`;
-  App.chessArt = { sprite, pieceSVG };
+
+  /* Moving pieces on any board: drag a piece, or tap it and then tap a square.
+     game: active(), own(i), selected(), targets(), select(i), move(from, to), redraw() */
+  function boardInput(c, grid, squares, game) {
+    let start = null, svg = null, over = -1;
+    const at = e => {
+      const r = grid.getBoundingClientRect(), size = grid.clientWidth / 8;
+      const x = Math.floor((e.clientX - r.left - grid.clientLeft) / size), y = Math.floor((e.clientY - r.top - grid.clientTop) / size);
+      return x < 0 || x > 7 || y < 0 || y > 7 ? -1 : y * 8 + x;
+    };
+    const mark = i => { if (over >= 0) squares[over].classList.remove('over'); over = i; if (i >= 0) squares[i].classList.add('over'); };
+    function tap(i, again) {
+      if (i < 0) return;
+      if (game.targets().includes(i)) game.move(game.selected(), i);
+      else game.select(game.own(i) && !again ? i : -1);
+    }
+    c.on(grid, 'pointerdown', e => {
+      const i = at(e);
+      if (i < 0 || start || !game.active()) return;
+      e.preventDefault();
+      try { grid.setPointerCapture(e.pointerId); } catch (err) { /* synthetic event */ }
+      const target = game.targets().includes(i), again = game.selected() === i;
+      start = { i, id: e.pointerId, x: e.clientX, y: e.clientY, target, again, drag: false };
+      if (!target && game.own(i) && !again) game.select(i);
+      svg = !target && game.own(i) ? squares[i].querySelector('svg') : null;
+    });
+    c.on(grid, 'pointermove', e => {
+      if (!start || e.pointerId !== start.id || !svg) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!start.drag && Math.hypot(dx, dy) < 8) return;
+      start.drag = true; squares[start.i].classList.add('dragging');
+      svg.style.transform = `translate(${dx}px, ${dy - (e.pointerType === 'touch' ? 26 : 0)}px) scale(${e.pointerType === 'touch' ? 1.5 : 1.15})`;
+      const j = at(e); mark(game.targets().includes(j) ? j : -1);
+    });
+    const end = e => {
+      if (!start || e.pointerId !== start.id) return;
+      const s = start, j = e.type === 'pointerup' ? at(e) : -1;
+      start = svg = null; mark(-1); squares[s.i].classList.remove('dragging');
+      if (!game.active()) return game.redraw();
+      if (!s.drag) { if (e.type === 'pointerup') { if (s.target) game.move(game.selected(), s.i); else if (s.again || !game.own(s.i)) tap(s.i, s.again); } return; }
+      if (game.targets().includes(j)) game.move(s.i, j); else game.redraw();
+    };
+    c.on(grid, 'pointerup', end); c.on(grid, 'pointercancel', end);
+    squares.forEach((b, i) => { b.onclick = e => { if (e.detail === 0 && game.active()) tap(i, game.selected() === i); }; });   // keyboard and VoiceOver
+  }
+  App.chessArt = { sprite, pieceSVG, boardInput };
 
   App.add({ who, id: 'chess', title: 'Chess', icon: '♞', blurb: 'You vs computer', start(root, c) {
-    const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
     const LEVELS = [['Casual', 1, 120], ['Club', 2, 25], ['Strong', 3, 0]];
-    let level = 1, state, history, undoStack, selected, last, busy, over, game = 0;
-    sprite(); document.body.classList.add('woodmode');
-    window.addEventListener('hashchange', () => document.body.classList.remove('woodmode'), { once: true });
+    let level = 1, state, history, undoStack, selected = -1, last, busy, over, game = 0, targets = [];
+    sprite(); document.body.classList.add('woodmode'); c.leave(() => document.body.classList.remove('woodmode'));
     const wood = c.el('div', 'chesswood'), levels = c.el('div', 'row'), status = c.el('div', 'prompt chessbubble'), grid = c.el('div', 'grid chess'), promo = c.el('div', 'row'), row = c.el('div', 'row');
     const undo = c.el('button', 'btn', '↩ Take back'), fresh = c.el('button', 'btn', 'New game');
     row.append(undo, fresh); wood.append(levels, status, grid, promo, row); root.append(wood);
-    LEVELS.forEach(([name], i) => { const b = c.el('button', 'btn', name); b.onclick = () => { level = i; paintLevels(); }; levels.append(b); });
+    LEVELS.forEach(([name], i) => { const b = c.el('button', 'btn', name); b.onclick = () => { level = i; paintLevels(); save(); }; levels.append(b); });
     const paintLevels = () => [...levels.children].forEach((b, i) => b.classList.toggle('on', i === level));
     const squares = Array.from({ length: 64 }, (_, i) => {
-      const b = c.el('button', 'cell'); b.setAttribute('aria-label', 'abcdefgh'[i % 8] + (8 - (i >> 3))); if (i % 8 === 0) b.dataset.rank = 8 - (i >> 3); if (i >> 3 === 7) b.dataset.file = 'abcdefgh'[i % 8]; b.onclick = () => tap(i); grid.append(b); return b;
+      const b = c.el('button', 'cell'); b.type = 'button'; b.setAttribute('aria-label', 'abcdefgh'[i % 8] + (8 - (i >> 3)));
+      if (i % 8 === 0) b.dataset.rank = 8 - (i >> 3); if (i >> 3 === 7) b.dataset.file = 'abcdefgh'[i % 8];
+      grid.append(b); return b;
     });
+    const save = () => c.keep(over ? null : { state, history, undoStack: undoStack.slice(-30), last, level });
+
+    /* the opponent thinks in a worker; without one it thinks right here */
+    let worker = null;
+    try { worker = new Worker('js/chess-worker.js'); worker.onerror = () => { worker = null; if (busy) reply(); }; c.leave(() => worker && worker.terminate()); } catch (e) { worker = null; }
+
     function draw() {
-      const targets = selected >= 0 ? Chess.moves(state).filter(m => m.from === selected).map(m => m.to) : [];
+      targets = selected >= 0 ? Chess.moves(state).filter(m => m.from === selected).map(m => m.to) : [];
       squares.forEach((b, i) => {
         const p = state.board[i];
         b.className = 'cell' + (((i >> 3) + i) % 2 ? ' dark' : '') + (p ? ' ' + Chess.colourOf(p) : '') +
-          (last && (last.from === i || last.to === i) ? ' last' : '') + (i === selected ? ' sel' : '') + (targets.includes(i) ? ' target' : '');
+          (last && (last.from === i || last.to === i) ? ' last' : '') + (i === selected ? ' sel' : '') + (targets.includes(i) ? ' target' : '') + (p && targets.includes(i) ? ' cap' : '');
         b.innerHTML = p ? pieceSVG(p) : '';
-        b.classList.toggle('cap', !!p && targets.includes(i));
       });
+      undo.disabled = !undoStack.length;
+    }
+    /* what the position means for the player; returns false when the game is finished */
+    function judge() {
+      const st = Chess.status(state, history), draws = { stalemate: 'Stalemate', fifty: 'Fifty-move rule', repetition: 'Threefold repetition', material: 'Not enough material' };
+      if (st === 'checkmate' || draws[st]) {
+        over = true; save();
+        const won = st === 'checkmate' && state.turn === 'b';
+        status.textContent = draws[st] ? 'Draw' : 'Checkmate';
+        c.wait(() => c.win(draws[st] ? 'Draw' : won ? 'You win!' : 'Checkmate', draws[st] || (won ? 'Well played' : 'The computer wins'), begin, draws[st] ? '🤝' : won ? '🎉' : '🤖'), 700);
+        return false;
+      }
+      status.textContent = (st === 'check' ? 'Check! ' : '') + (state.turn === 'w' ? 'White to move' : 'Thinking…');
+      return true;
     }
     function commit(m) {
       history.push(Chess.key(state)); state = Chess.apply(state, m); last = m; selected = -1; c.tone(state.turn === 'b' ? 440 : 330, 0.07); draw();
-      const st = Chess.status(state, history);
-      if (st === 'checkmate') { over = true; const won = state.turn === 'b'; status.textContent = 'Checkmate'; c.win(won ? 'You win!' : 'Checkmate', won ? 'Well played' : 'The computer wins', begin, won ? '🎉' : '🤖'); return; }
-      const draws = { stalemate: 'Stalemate', fifty: 'Fifty-move rule', repetition: 'Threefold repetition', material: 'Not enough material' };
-      if (draws[st]) { over = true; status.textContent = 'Draw'; c.win('Draw', draws[st], begin, '🤝'); return; }
-      status.textContent = (st === 'check' ? 'Check! ' : '') + (state.turn === 'w' ? 'Your move (white)' : 'Thinking…');
-      if (state.turn === 'b') reply();
+      const going = judge();
+      if (going) { save(); if (state.turn === 'b') reply(); }
     }
     function reply() {
       busy = true;
-      const mine = game, [, depth, noise] = LEVELS[level];
-      c.wait(() => { if (mine !== game) return; busy = false; commit(Chess.best(state, depth, noise, history)); }, 150);
+      const mine = game, [, depth, noise] = LEVELS[level], began = Date.now();
+      const answer = m => c.wait(() => { if (mine !== game || !busy) return; busy = false; commit(m); }, Math.max(0, 350 - (Date.now() - began)));
+      if (worker) { worker.onmessage = e => { if (e.data.id === mine) answer(e.data.move); }; worker.postMessage({ id: mine, state, depth, noise, history }); }
+      else c.wait(() => { if (mine === game) answer(Chess.best(state, depth, noise, history)); }, 60);
     }
-    function tap(i) {
-      if (busy || over || state.turn !== 'w') return;
+    function move(from, to) {
+      const options = Chess.moves(state).filter(m => m.from === from && m.to === to);
+      const go = m => { promo.innerHTML = ''; undoStack.push({ state, history: history.slice(), last }); commit(m); };
       promo.innerHTML = '';
-      const options = selected >= 0 ? Chess.moves(state).filter(m => m.from === selected && m.to === i) : [];
-      if (options.length) {
-        const go = m => { promo.innerHTML = ''; undoStack.push({ state, history: history.slice(), last }); commit(m); };
-        if (options.length === 1) go(options[0]);
-        else options.forEach(m => { const b = c.el('button', 'btn big promo'); b.innerHTML = pieceSVG(state.turn === 'w' ? m.promo.toUpperCase() : m.promo); b.onclick = () => go(m); promo.append(b); });
-        return;
-      }
-      selected = Chess.colourOf(state.board[i]) === 'w' ? i : -1;
-      draw();
+      if (options.length === 1) return go(options[0]);
+      draw(); status.textContent = 'Choose a piece';
+      options.forEach(m => { const b = c.el('button', 'btn big promo'); b.setAttribute('aria-label', { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' }[m.promo]); b.innerHTML = pieceSVG(m.promo.toUpperCase()); b.onclick = () => go(m); promo.append(b); });
     }
+    boardInput(c, grid, squares, {
+      active: () => !busy && !over && state.turn === 'w' && !promo.children.length,
+      own: i => Chess.colourOf(state.board[i]) === 'w', selected: () => selected, targets: () => targets, move, redraw: draw,
+      select(i) { selected = i; if (i >= 0) c.tone(520, 0.04); draw(); }
+    });
     undo.onclick = () => {
-      if (busy || !undoStack.length) return;
-      ({ state, history, last } = undoStack.pop()); selected = -1; over = false; promo.innerHTML = '';
-      status.textContent = 'Your move (white)'; draw();
+      if (!undoStack.length) return;
+      game++; busy = false; over = false; ({ state, history, last } = undoStack.pop()); selected = -1; promo.innerHTML = '';
+      draw(); judge(); save();
     };
-    function begin() { game++; state = Chess.fromFen(Chess.START); history = []; undoStack = []; selected = -1; last = null; busy = false; over = false; promo.innerHTML = ''; status.textContent = 'Your move (white)'; paintLevels(); draw(); }
+    function begin() {
+      game++; state = Chess.fromFen(Chess.START); history = []; undoStack = []; selected = -1; last = null; busy = false; over = false; promo.innerHTML = '';
+      paintLevels(); draw(); judge(); save();
+    }
     fresh.onclick = begin;
-    begin();
+    const old = c.kept();
+    if (old && old.state) {   // continue where the last game stopped
+      ({ state, history, undoStack, last, level } = old); busy = over = false;
+      paintLevels(); draw(); if (judge() && state.turn === 'b') reply();
+    } else begin();
   }});
 
   /* ---------- Sudoku ---------- */

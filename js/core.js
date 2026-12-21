@@ -1,10 +1,19 @@
 /* Shared shell: profiles, routing, sound, voice, scores. Each game registers itself with App.add(). */
 const App = (() => {
   const PROFILES = {
-    aara:    { name: 'Aaradhana', face: '🦄' },
-    aathvik: { name: 'Aathvik',   face: '🚀' },
-    vinoth:  { name: 'Vinoth',    face: '♟️' }
+    aara:    { name: 'Aaradhana' },
+    aathvik: { name: 'Aathvik' },
+    vinoth:  { name: 'Vinoth' }
   };
+  /* menu sections, in order; a game that is not listed goes to the last one */
+  const SECTIONS = [
+    ['Create and pretend', 'coloring dressup stickers pizza icecream garden petcare music arsketch asmrcolor beads puppystudio'],
+    ['Move and react', 'hillclimb catcher fairy drive dance beetrail pour snake breakout buzzwire aim tower beat slicer simon'],
+    ['Think and solve', 'chess chesspuzzles codequest maze memory tictactoe dots sortbuttons n2048 four codebreaker sudoku mines nonogram fifteen puppypuzzle puppymemory flagpairs'],
+    ['Learn', '']
+  ].map(([name, ids]) => [name, ids.split(' ')]);
+  const base = g => g.id.replace(/-(aara|aathvik)$/, '');
+  const cover = (name, cls) => { const i = util.el('img', cls); i.src = `art/${name}.webp`; i.alt = ''; i.width = 540; i.height = 405; i.loading = 'lazy'; i.decoding = 'async'; i.draggable = false; return i; };
   const games = [];
   let cleanups = [];
   let depth = 0;   // 0 landing, 1 menu, 2 game: decides which way the page slides
@@ -19,8 +28,8 @@ const App = (() => {
   function tone(freq, dur = 0.12, delay = 0) {
     if (muted) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
+      audio = Voice.context();
+      if (audio.state !== 'running') audio.resume();
       const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
       o.frequency.value = freq;
       g.gain.setValueAtTime(0.12, t);
@@ -29,13 +38,7 @@ const App = (() => {
       o.start(t); o.stop(t + dur);
     } catch (e) { /* no audio */ }
   }
-  function say(text) {
-    if (muted || !window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-GB'; u.rate = 0.85; u.pitch = 1.1;
-    speechSynthesis.speak(u);
-  }
+  const say = Voice.say;
 
   const util = {
     rand: n => Math.floor(Math.random() * n),
@@ -55,6 +58,10 @@ const App = (() => {
     return {
       ...util, tone, say,
       alive: () => !left,
+      leave(fn) { cleanups.push(fn); },
+      /* a game in progress, so it can be continued later */
+      keep: v => store.set(game.id + '.saved', v),
+      kept: () => store.get(game.id + '.saved', null),
       async fetchJSON(url) {
         const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
         try {
@@ -127,12 +134,23 @@ const App = (() => {
       note.textContent = blocked ? 'Connect to the internet to play these' : '';
       note.hidden = !blocked;
       tiles.innerHTML = '';
-      mine.filter(g => !!g.online === online).forEach((g, i) => {
-        const a = util.el('a', 'tile pop' + (blocked ? ' off' : ''));
-        a.style.setProperty('--i', i);
-        if (!blocked) a.href = g.href || '#/g/' + g.id;
-        a.append(util.el('div', 'icon', g.icon), util.el('b', '', g.title), util.el('small', '', g.blurb));
-        tiles.append(a);
+      const shown = mine.filter(g => !!g.online === online), last = SECTIONS.length - 1;
+      const groups = SECTIONS.map(() => []);
+      shown.forEach(g => { const k = SECTIONS.findIndex(s => s[1].includes(base(g))); groups[k < 0 ? last : k].push(g); });
+      const split = shown.length > 10;
+      let n = 0;
+      groups.forEach((list, k) => {
+        if (!list.length) return;
+        if (split) tiles.append(util.el('h2', 'section', SECTIONS[k][0]));
+        list.forEach(g => {
+          const a = util.el('a', 'tile pop' + (blocked ? ' off' : ''));
+          a.style.setProperty('--i', Math.min(n++, 14));
+          if (!blocked) a.href = g.href || '#/g/' + g.id;
+          const text = util.el('span', 'label'); text.append(util.el('b', '', g.title), util.el('small', '', g.blurb));
+          const art = cover(base(g), 'cover'); art.onerror = () => art.replaceWith(util.el('div', 'icon', g.icon));
+          a.append(art, text);
+          tiles.append(a);
+        });
       });
     }
     v.append(seg, note, tiles);
@@ -142,7 +160,7 @@ const App = (() => {
   function route() {
     cleanups.forEach(fn => fn()); cleanups = [];
     closeOverlay();
-    if (window.speechSynthesis) speechSynthesis.cancel();
+    Voice.stop();
     const [, kind, id] = location.hash.split('/');
     const game = kind === 'g' ? games.find(g => g.id === id) : null;
     const who = game ? game.who : (kind === 'p' && PROFILES[id] ? id : null);
@@ -163,7 +181,8 @@ const App = (() => {
       title.textContent = game.title;
       game.start(v, context(game));
     } else if (who) {
-      title.textContent = PROFILES[who].face + ' ' + PROFILES[who].name;
+      Voice.warm(who === 'vinoth' ? ['ta'] : ['en', 'ta']);
+      title.textContent = PROFILES[who].name;
       menu(v, who);
     } else {
       title.textContent = 'VJ Game Corner';
@@ -174,7 +193,7 @@ const App = (() => {
         a.style.setProperty('--i', i * 2);
         const text = util.el('div');
         text.append(util.el('b', '', p.name), util.el('small', '', games.filter(g => g.who === key).length + ' games'));
-        a.append(util.el('div', 'face', p.face), text);
+        a.append(cover('p-' + key, 'face'), text);
         grid.append(a);
       });
       v.append(grid);
@@ -214,15 +233,31 @@ const App = (() => {
     items[now < 0 ? 0 : Math.max(0, Math.min(items.length - 1, now + jump))].focus();
   }
 
+  /* A new version replaces the old one by itself: at once in a menu, or as soon as the running game is left. */
+  function updates() {
+    const sw = navigator.serviceWorker, had = !!sw.controller;
+    let ready = false;
+    const swap = () => { if (ready && !location.hash.startsWith('#/g/')) { ready = false; location.reload(); } };
+    sw.addEventListener('controllerchange', () => { if (had) { ready = true; swap(); } });
+    window.addEventListener('hashchange', swap);
+    sw.register('sw.js').then(reg => {
+      /* a home-screen app often stays open for days: look for a new version whenever it comes back to the front */
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+    sw.ready.then(reg => setTimeout(() => reg.active && reg.active.postMessage('save-media'), 3000));
+  }
+
   return {
     decorate: null, picker: null,
+    voiced: [],   // functions listing the phrases a game says, for tools/voice
     dpr: Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2))),
     add(game) { games.push(game); },
     games,
     start() {
       const btn = document.getElementById('mute');
       const paint = () => { btn.textContent = muted ? '🔇' : '🔊'; };
-      btn.onclick = () => { muted = !muted; store.set('muted', muted); if (muted && window.speechSynthesis) speechSynthesis.cancel(); paint(); };
+      btn.onclick = () => { muted = !muted; store.set('muted', muted); Voice.mute(muted); paint(); };
+      Voice.mute(muted);
       paint();
       window.addEventListener('hashchange', route);
       document.addEventListener('pointerdown', feedback, { passive: true });
@@ -231,7 +266,7 @@ const App = (() => {
       const refresh = () => { if (!location.hash.startsWith('#/g/')) route(); };
       window.addEventListener('online', refresh);
       window.addEventListener('offline', refresh);
-      if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+      if ('serviceWorker' in navigator && location.protocol !== 'file:') updates();
       route();
     }
   };

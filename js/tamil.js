@@ -1,6 +1,5 @@
 /* Tamil on every profile. Kids start from the first letter; Vinoth gets expert challenges. All offline. */
 (() => {
-  const speak = t => { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'ta-IN'; u.rate = .8; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { /* no Tamil voice */ } };
   const L = (ch, tr, word, wtr, e, en) => ({ ch, tr, word, wtr, e, en });
 
   /* ---- the alphabet, each letter with a word a child knows ---- */
@@ -30,6 +29,12 @@
     L('சோறு', 'soaRu', '', '', '🍚', 'rice'), L('பசு', 'pasu', '', '', '🐄', 'cow'), L('கண்', 'kaN', '', '', '👁️', 'eye'), L('பழம்', 'pazham', '', '', '🍎', 'fruit')
   ];
 
+  /* everything the recorded voice needs to know (read by tools/voice) */
+  App.voiced.push(() => ({
+    ta: [...VOWELS, ...CONS].flatMap(x => [x.ch, x.word]).concat(COMBOS.map(x => x.ch), WORDS.map(x => x.ch), KURAL.map(k => k[1] + ' ' + k[2]), PROVERBS.map(p => p[0] + ' ' + p[1]), PURE.map(p => p[1]), 'அருமை'),
+    en: ['Which picture has the letter', 'How do you say this letter?', 'Which one says', ...WORDS.flatMap(x => [`Which word is ${x.en}?`, `Find the Tamil word for ${x.en}`])]
+  }));
+
   function kids(root, c, who) {
     const little = who === 'aara', N = little ? 3 : 4, ROUNDS = 8;
     const STAGES = [
@@ -56,7 +61,7 @@
     function learn() {
       const S = STAGES[si], list = S.list, x = list[i % list.length];
       const card = c.el('button', 'fc-card ta-card'); card.innerHTML = cardHTML(x, S.kind);
-      card.onclick = () => speak(S.kind === 'letter' ? `${x.ch}. ${x.word}` : x.ch);
+      card.onclick = () => c.say(S.kind === 'letter' && x.word !== x.ch ? [x.ch, x.word] : x.ch, 'ta');
       const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), say = c.el('button', 'btn big', '🔊'), next = c.el('button', 'btn big on', '▶');
       prev.onclick = () => { i = (i + list.length - 1) % list.length; paint(); }; next.onclick = () => { i = (i + 1) % list.length; paint(); }; say.onclick = card.onclick;
       row.append(prev, say, next);
@@ -66,23 +71,23 @@
     }
     function play() {
       const S = STAGES[si], list = S.list, x = c.pick(list), opts = c.shuffle([x, ...c.shuffle(list.filter(y => y !== x)).slice(0, N - 1)]);
-      let ask, label, show = '';
+      let ask, label, show = '', aloud;
       if (S.kind === 'word') { ask = little ? `Which word is ${x.en}?` : `Find the Tamil word for ${x.en}`; show = `<div class="fc-big">${x.e}</div>`; label = o => o.ch; }
-      else if (S.kind === 'combo') { ask = `Which one says “${x.tr}”?`; label = o => o.ch; }
-      else if (little || Math.random() < .5) { ask = `Which picture has the letter ${x.ch}?`; show = `<div class="ta-letter">${x.ch}</div>`; label = o => `<span class="ta-pic">${o.e}</span><span>${o.word}</span>`; }
+      else if (S.kind === 'combo') { ask = `Which one says “${x.tr}”?`; aloud = ['Which one says', ['ta', x.ch]]; label = o => o.ch; }
+      else if (little || Math.random() < .5) { ask = `Which picture has the letter ${x.ch}?`; aloud = ['Which picture has the letter', ['ta', x.ch]]; show = `<div class="ta-letter">${x.ch}</div>`; label = o => `<span class="ta-pic">${o.e}</span><span>${o.word}</span>`; }
       else { ask = `How do you say this letter?`; show = `<div class="ta-letter">${x.ch}</div>`; label = o => o.tr; }
       const card = c.el('div', 'ta-q'); card.innerHTML = show;
       const row = c.el('div', 'row ta-opts'); let locked = false;
       opts.forEach(o => { const b = c.el('button', 'btn big'); b.innerHTML = label(o); b.dataset.ok = o === x ? '1' : '';
         b.onclick = () => { if (locked) return;
           if (o !== x) { c.bad(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-          locked = true; b.classList.add('on'); c.good(); speak(S.kind === 'letter' ? x.ch : x.ch); round++; ok++;
+          locked = true; b.classList.add('on'); c.good(); c.say(x.ch, 'ta'); round++; ok++;
           c.wait(() => { if (round < ROUNDS) return paint();
             const st = ok >= ROUNDS ? 3 : 2; c.record(st, false, '.t' + si);
             c.win('அருமை! Super!', `${ROUNDS} right in ${S.name.split(' · ')[1]}`, () => { round = 0; ok = 0; if (si < STAGES.length - 1) si++; paint(); }, '🪔'); }, 900); };
         row.append(b); });
       stage.append(c.el('div', 'status', `⭐ ${round} of ${ROUNDS}`), c.el('div', 'prompt', ask), card, row);
-      c.say(ask.replace(/[^\x00-\x7F“”]/g, ''));
+      c.say(aloud || ask);
     }
     paint();
   }
@@ -149,7 +154,7 @@
       let done = false;
       opts.forEach(o => { const b = c.el('button', 'btn ta-long', o); b.dataset.ok = o === q.ans ? '1' : '';
         b.onclick = () => { if (done) return; done = true; const right = o === q.ans; if (right) { score++; c.good(); } else { c.bad(); b.classList.add('wrong'); }
-          [...box.children].forEach(x => { if (x.dataset.ok) x.classList.add('on'); }); note.textContent = q.note; speak(q.show.replace(' …', '') + ' ' + q.ans); round++;
+          [...box.children].forEach(x => { if (x.dataset.ok) x.classList.add('on'); }); note.textContent = q.note; if (mode === 'pure') c.say(q.ans, 'ta'); else if (mode !== 'nums') c.say(q.show.replace(' …', '') + ' ' + q.ans, 'ta'); round++;
           const nx = c.el('button', 'btn big on', round >= ROUNDS ? 'See score' : 'Next ▶'); nx.onclick = () => {
             if (round < ROUNDS) return paint();
             const rec = c.record(score, false, '.' + mode); c.win(score >= 9 ? 'புலவர்! A true scholar' : score >= 6 ? 'நன்று! Well done' : 'Keep going', `${score} of ${ROUNDS}`, () => { round = 0; score = 0; paint(); }, rec ? '🎉' : '📜'); };
@@ -201,7 +206,7 @@
       const st = c.bestFor(`.${set}.${idx}`);
       info.innerHTML = x.word ? `${x.e} <b>${x.word}</b> <span>${x.wtr || x.tr}${x.en ? ' · ' + x.en : ''}</span>` : `<b>${x.ch}</b> <span>“${x.tr}”</span>`;
       status.textContent = `${idx + 1} of ${SETS[set].list.length} · Trace the letter with your finger${st ? ' · ' + '⭐'.repeat(st) : ''}`;
-      paintTabs(); speak(x.ch); c.say(`Trace ${x.tr}`);
+      paintTabs(); c.say(x.word && x.word !== x.ch ? [x.ch, x.word] : x.ch, 'ta');
     }
     const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * SIZE / r.width, (e.clientY - r.top) * SIZE / r.height]; };
     const brush = little ? 40 : 30, reach = little ? 20 : 15;
@@ -220,7 +225,7 @@
         const messy = outside / samples;
         if (messy > (little ? .45 : .3)) { status.textContent = 'Nearly! Try to stay inside the dotted lines 🧽'; return; }
         done = true; const st = messy < .12 ? 3 : messy < .25 ? 2 : 1; c.record(st, false, `.${set}.${idx}`);
-        c.good(); speak(item().ch); status.textContent = `${'⭐'.repeat(st)} அருமை! Beautiful! Tap ▶ for the next one`; canvas.classList.add('ta-done');
+        c.good(); c.say([item().ch, 'அருமை'], 'ta'); status.textContent = `${'⭐'.repeat(st)} அருமை! Beautiful! Tap ▶ for the next one`; canvas.classList.add('ta-done');
         c.wait(() => canvas.classList.remove('ta-done'), 900);
         if (SETS[set].list.every((_, k) => c.bestFor(`.${set}.${k}`))) c.wait(() => c.win('All traced!', `You traced every letter in ${SETS[set].name.split(' · ')[1]}`, () => { if (set < SETS.length - 1) set++; idx = 0; draw(); }, '🪔'), 900);
       }
@@ -230,7 +235,7 @@
     c.on(window, 'pointerup', () => { drawing = false; }); c.on(window, 'pointercancel', () => { drawing = false; });
     prev.onclick = () => { idx = (idx + SETS[set].list.length - 1) % SETS[set].list.length; draw(); };
     next.onclick = () => { idx = (idx + 1) % SETS[set].list.length; draw(); };
-    again.onclick = draw; hear.onclick = () => speak(item().word ? `${item().ch}. ${item().word}` : item().ch);
+    again.onclick = draw; hear.onclick = () => c.say(item().word && item().word !== item().ch ? [item().ch, item().word] : item().ch, 'ta');
     draw();
   }
   ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamiltrace-' + who, title: 'Tamil Tracing', icon: '✍️', blurb: 'Trace அ ஆ இ', start: (root, c) => trace(root, c, who) }));

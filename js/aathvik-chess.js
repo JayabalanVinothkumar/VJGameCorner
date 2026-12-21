@@ -11,14 +11,14 @@
     const rs = Chess.moves(t); return rs.length > 0 && rs.every(r => mateIn(Chess.apply(t, r), n - 1).length > 0); });
 
   App.add({ who: 'aathvik', id: 'chesspuzzles', title: 'Chess Puzzles', icon: '♞', blurb: 'Find the checkmate', start(root, c) {
-    const { sprite, pieceSVG } = App.chessArt; sprite();
-    document.body.classList.add('woodmode'); window.addEventListener('hashchange', () => document.body.classList.remove('woodmode'), { once: true });
+    const { sprite, pieceSVG, boardInput } = App.chessArt; sprite();
+    document.body.classList.add('woodmode'); c.leave(() => document.body.classList.remove('woodmode'));
     let set = 0, idx = 0, state, sel = -1, last = null, movesLeft, mistakes, hinted, solved, busy;
     const wood = c.el('div', 'chesswood'), tabs = c.el('div', 'row'), bubble = c.el('div', 'prompt chessbubble'), grid = c.el('div', 'grid chess'), chips = c.el('div', 'row pz-chips'), ctl = c.el('div', 'row');
     const hint = c.el('button', 'btn', '💡 Hint'), retry = c.el('button', 'btn', '↺ Retry'), next = c.el('button', 'btn on', 'Next ▶');
     ctl.append(hint, retry, next); wood.append(tabs, bubble, grid, ctl, chips); root.append(wood);
     const squares = Array.from({ length: 64 }, (_, i) => { const b = c.el('button', 'cell'); b.setAttribute('aria-label', 'abcdefgh'[i % 8] + (8 - (i >> 3)));
-      if (i % 8 === 0) b.dataset.rank = 8 - (i >> 3); if (i >> 3 === 7) b.dataset.file = 'abcdefgh'[i % 8]; b.onclick = () => tap(i); grid.append(b); return b; });
+      if (i % 8 === 0) b.dataset.rank = 8 - (i >> 3); if (i >> 3 === 7) b.dataset.file = 'abcdefgh'[i % 8]; grid.append(b); return b; });
     const starsOf = (s, i) => c.bestFor(`.${s}.${i}`);
     function paintTabs() {
       tabs.innerHTML = ''; SETS.forEach((S, k) => { const b = c.el('button', 'btn' + (k === set ? ' on' : ''), S.name); b.dataset.set = k; b.onclick = () => { set = k; idx = firstUnsolved(); load(); }; tabs.append(b); });
@@ -31,18 +31,18 @@
       say(`Puzzle ${idx + 1} · White to move. Find checkmate in ${movesLeft}!`); paintTabs(); draw();
     }
     const say = t => { bubble.textContent = t; };
+    let targets = [];
     function draw(hl = -1) {
-      const targets = sel >= 0 ? Chess.moves(state).filter(m => m.from === sel).map(m => m.to) : [];
+      targets = sel >= 0 ? Chess.moves(state).filter(m => m.from === sel).map(m => m.to) : [];
       squares.forEach((b, i) => { const p = state.board[i];
         b.className = 'cell' + (((i >> 3) + i) % 2 ? ' dark' : '') + (last && (last.from === i || last.to === i) ? ' last' : '') + (i === sel ? ' sel' : '') + (targets.includes(i) ? ' target' : '') + (i === hl ? ' hint' : '');
         b.innerHTML = p ? pieceSVG(p) : ''; b.classList.toggle('cap', !!p && targets.includes(i)); });
     }
-    function tap(i) {
-      if (busy || solved) return;
-      const m = sel >= 0 && Chess.moves(state).find(x => x.from === sel && x.to === i && (!x.promo || x.promo === 'q'));
-      if (m) return play(m);
-      sel = Chess.colourOf(state.board[i]) === 'w' ? i : -1; if (sel >= 0) c.tone(520, .04); draw();
-    }
+    boardInput(c, grid, squares, {
+      active: () => !busy && !solved, own: i => Chess.colourOf(state.board[i]) === 'w', selected: () => sel, targets: () => targets, redraw: () => draw(),
+      select(i) { sel = i; if (i >= 0) c.tone(520, .04); draw(); },
+      move: (from, to) => play(Chess.moves(state).find(m => m.from === from && m.to === to && (!m.promo || m.promo === 'q')))
+    });
     function play(m) {
       const good = mateIn(state, movesLeft).some(x => x.from === m.from && x.to === m.to);
       sel = -1;

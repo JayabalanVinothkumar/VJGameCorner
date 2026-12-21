@@ -212,20 +212,20 @@
       tower.append(c.el('div', 'cone'));
       stack.forEach(i => tower.append(blob(i)));
     }
-    function newOrder() {
+    function newOrder(thanks) {
       order = Array.from({ length: 1 + c.rand(3) }, () => c.rand(FLAVOURS.length)); stack = []; paint();
       want.innerHTML = ''; order.forEach(i => want.append(blob(i)));
       want.dataset.order = order.join(',');
       ask.textContent = `Customer ${served + 1} of 5 wants:`;
-      c.say('I would like ' + order.map(i => NAMES[i]).join(', then ') + ' please');
+      c.say([thanks, ...order.map((n, k) => (k ? 'then ' : 'I would like ') + NAMES[n]), 'please']);
     }
     const add = i => { if (stack.length < 4) { stack.push(i); paint(); c.tone(350 + stack.length * 90, 0.1); } };
     const undo = () => { stack.pop(); paint(); };
     function serve() {
       if (stack.join() !== order.join()) { c.bad(); c.say('Not quite. Look again'); stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); return; }
-      served++; c.good(); c.say('Thank you!');
-      if (served >= 5) { c.win('Shop closed!', 'Five happy customers', () => { served = 0; newOrder(); }, '🎉'); return; }
-      newOrder();
+      served++; c.good();
+      if (served >= 5) { c.say('Thank you!'); c.win('Shop closed!', 'Five happy customers', () => { served = 0; newOrder(); }, '🎉'); return; }
+      newOrder('Thank you!');
     }
     const flavours = c.el('div', 'picker');
     FLAVOURS.forEach((f, i) => { const b = c.el('button', 'choice swatch'); b.style.background = f; b.setAttribute('aria-label', 'flavour ' + (i + 1)); b.onclick = () => add(i); flavours.append(b); });
