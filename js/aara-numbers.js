@@ -35,21 +35,12 @@
   }});
   App.add({ who, id: 'takeaway', title: 'Take Away', icon: '➖', blurb: 'How many are left?', start(root, c) {
     quiz(root, c, () => { const a = 3 + c.rand(6), b = 1 + c.rand(a - 1), t = c.pick(THINGS), s = c.el('div', 'card pics', Array(a).fill(t).join(' '));
-      return { ask: `${a} things, and ${b} fly away. How many are left?`, show: s, answer: a - b, options: opts3(c, a - b, 1, 9) }; });
+      return { ask: `${a} things, and ${b} ${b > 1 ? 'fly' : 'flies'} away. How many are left?`, show: s, answer: a - b, options: opts3(c, a - b, 1, 9) }; });
   }});
   App.add({ who, id: 'missingnum', title: 'Missing Number', icon: '❓', blurb: 'Fill the gap', start(root, c) {
     quiz(root, c, () => { const s = 1 + c.rand(7), seq = [s, s + 1, s + 2, s + 3], gap = 1 + c.rand(2), ans = seq[gap];
       const sh = c.el('div', 'card pics', seq.map((n, i) => i === gap ? '❓' : n).join('  '));
       return { ask: 'Which number is missing?', show: sh, answer: ans, options: opts3(c, ans, 1, 11) }; });
-  }});
-  App.add({ who, id: 'biggernum', title: 'Bigger Number', icon: '🔝', blurb: 'Pick the bigger', start(root, c) {
-    quiz(root, c, () => { let a, b; do { a = 1 + c.rand(20); b = 1 + c.rand(20); } while (a === b);
-      return { ask: 'Which number is bigger?', show: c.el('div', 'card pics', `${a}  or  ${b}`), answer: Math.max(a, b), options: [a, b] }; });
-  }});
-  App.add({ who, id: 'dicecount', title: 'Dice Dots', icon: '🎲', blurb: 'Count the dots', start(root, c) {
-    const F = { 1: '⚀', 2: '⚁', 3: '⚂', 4: '⚃', 5: '⚄', 6: '⚅' };
-    quiz(root, c, () => { const a = 1 + c.rand(6), b = 1 + c.rand(6), s = c.el('div', 'card pics', `${F[a]} ${F[b]}`); s.style.fontSize = '84px';
-      return { ask: 'How many dots in total?', show: s, answer: a + b, options: opts3(c, a + b, 2, 12) }; });
   }});
   App.add({ who, id: 'skipcount', title: 'Count by Twos', icon: '🐸', blurb: '2, 4, 6…', start(root, c) {
     quiz(root, c, () => { const step = c.pick([2, 2, 5, 10]), k = 1 + c.rand(3), seq = [0, 1, 2, 3].map(i => step * (k + i)), gap = 3, ans = seq[gap];

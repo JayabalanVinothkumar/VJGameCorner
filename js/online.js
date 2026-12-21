@@ -108,35 +108,6 @@
   }
 
   /* ---------- Aaradhana ---------- */
-  App.add({ who: 'aara', id: 'samepuppy', title: 'Find the Puppy', icon: '🐕', blurb: 'Same picture', online: true, start(root, c) {
-    const ROUNDS = 5;
-    let round = 0;
-    const begin = () => load(root, c, () => dogs(c, 3), photos => {
-      const answer = c.pick(photos);
-      const stars = c.el('div', 'status', '⭐'.repeat(round) + '☆'.repeat(ROUNDS - round));
-      const big = c.el('img', 'photo'); big.src = answer; big.alt = 'puppy to find';
-      const opts = c.el('div', 'row');
-      root.append(stars, c.el('div', 'prompt', 'Find this puppy'), big, opts);
-      c.say('Find this puppy');
-      let locked = false;
-      c.shuffle(photos).forEach(url => {
-        const b = c.el('button', 'btn'), img = c.el('img', 'thumb');
-        img.src = url; img.alt = 'puppy'; b.style.padding = '6px'; b.dataset.ok = url === answer ? '1' : ''; b.append(img);
-        b.onclick = () => {
-          if (locked) return;
-          if (url !== answer) { c.bad(); c.say('Try again'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-          locked = true; b.classList.add('on'); c.good(); c.say('Well done!'); round++;
-          c.wait(() => {
-            if (round >= ROUNDS) c.win('You did it!', 'You found every puppy', () => { round = 0; begin(); });
-            else begin();
-          }, 900);
-        };
-        opts.append(b);
-      });
-    });
-    begin();
-  }});
-
   App.add({ who: 'aara', id: 'puppypuzzle', title: 'Puppy Puzzle', icon: '🧩', blurb: 'Swap the pieces', online: true, start(root, c) {
     const begin = () => load(root, c, async () => {
       const [url] = await dogs(c, 1);
@@ -192,54 +163,6 @@
         grid.append(b);
       });
     });
-    begin();
-  }});
-
-  App.add({ who: 'aara', id: 'peekaboo', title: 'Peekaboo Puppy', icon: '🙈', blurb: 'Tap to uncover', online: true, start(root, c) {
-    const begin = () => load(root, c, () => dogs(c, 1), ([url]) => {
-      const box = c.el('div', 'peek'), img = c.el('img'), cover = c.el('div', 'cover');
-      img.src = url; img.alt = 'hidden puppy'; box.append(img, cover);
-      root.append(c.el('div', 'prompt', 'Who is hiding?'), box);
-      c.say('Who is hiding? Tap the squares');
-      let left = 16;
-      for (let i = 0; i < 16; i++) {
-        const b = c.el('button', 'cell', '❓'); b.setAttribute('aria-label', 'cover');
-        b.onclick = () => {
-          if (b.classList.contains('gone')) return;
-          b.classList.add('gone'); c.tone(400 + (16 - left) * 30, 0.08);
-          if (--left === 0) { c.say('Peekaboo!'); c.wait(() => c.win('Peekaboo!', 'Hello puppy', begin), 1200); }
-        };
-        cover.append(b);
-      }
-    });
-    begin();
-  }});
-
-  App.add({ who: 'aara', id: 'sameflag', title: 'Find the Flag', icon: '🚩', blurb: 'Same colours', online: true, start(root, c) {
-    const codes = ['in','de','fr','it','jp','gb','us','ca','br','se','ch','gr','tr','kr','za','mx','ar','es','no','cn'];
-    const flag = x => `https://flagcdn.com/w320/${x}.png`;
-    let round = 0;
-    const begin = () => {
-      const three = c.shuffle(codes).slice(0, 3), answer = c.pick(three);
-      load(root, c, () => new Promise((ok, fail) => { const i = new Image(); i.onload = ok; i.onerror = fail; i.src = flag(answer); }), () => {
-        const big = c.el('img', 'flag'); big.src = flag(answer); big.alt = 'flag to find';
-        const opts = c.el('div', 'row');
-        root.append(c.el('div', 'status', '⭐'.repeat(round) + '☆'.repeat(5 - round)), c.el('div', 'prompt', 'Find this flag'), big, opts);
-        c.say('Find this flag');
-        let locked = false;
-        three.forEach(x => {
-          const b = c.el('button', 'btn'), img = c.el('img', 'thumb'); img.src = flag(x); img.alt = 'flag'; img.style.objectFit = 'contain';
-          b.dataset.ok = x === answer ? '1' : ''; b.style.padding = '6px'; b.append(img);
-          b.onclick = () => {
-            if (locked) return;
-            if (x !== answer) { c.bad(); c.say('Try again'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-            locked = true; c.good(); c.say('Well done!'); round++;
-            c.wait(() => { if (round >= 5) c.win('You did it!', 'Flag finder', () => { round = 0; begin(); }); else begin(); }, 900);
-          };
-          opts.append(b);
-        });
-      });
-    };
     begin();
   }});
 
