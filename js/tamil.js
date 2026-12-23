@@ -97,6 +97,7 @@
   const PURE = [['Computer', 'கணினி'], ['Bus', 'பேருந்து'], ['Mobile phone', 'அலைபேசி'], ['Bicycle', 'மிதிவண்டி'], ['Ice cream', 'பனிக்கூழ்'], ['Internet', 'இணையம்'],
     ['E-mail', 'மின்னஞ்சல்'], ['Television', 'தொலைக்காட்சி'], ['Train', 'தொடர்வண்டி'], ['Coffee', 'குளம்பி'], ['Website', 'இணையதளம்'], ['Password', 'கடவுச்சொல்'],
     ['Battery', 'மின்கலம்'], ['Car', 'மகிழுந்து'], ['Hotel', 'உணவகம்'], ['Software', 'மென்பொருள்'], ['Printer', 'அச்சுப்பொறி'], ['Selfie', 'தம்படம்']];
+  A.expert = { KURAL, PROVERBS, PURE };   // also read out in My Voice
   const NUMS = [[1, '௧'], [2, '௨'], [3, '௩'], [4, '௪'], [5, '௫'], [6, '௬'], [7, '௭'], [8, '௮'], [9, '௯'], [10, '௰'], [100, '௱'], [1000, '௲']];
 
   const MODES = {

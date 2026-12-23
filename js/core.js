@@ -7,7 +7,8 @@ const App = (() => {
   };
   /* menu sections, in order; a game that is not listed goes to the last one */
   const SECTIONS = [
-    ['Tamil', 'tamil tamiltrace tamilpop tamiltrain tamilpairs tamilfrog tamilshop tamilmachine tamilsearch tamil-expert'],
+    ['Tamil', 'tamil tamiltrace tamilpop tamiltrain tamilpairs tamilfrog tamilshop tamilmachine tamilsearch tamil-expert myvoice'],
+    ['Flashcards', 'flashcards flashswipe flashsnap flashmissing flashbattle flashmaker languages'],
     ['Create and pretend', 'coloring dressup stickers pizza icecream garden petcare music arsketch asmrcolor beads puppystudio'],
     ['Move and react', 'hillclimb catcher fairy drive dance beetrail pour snake breakout buzzwire aim tower beat slicer simon'],
     ['Think and solve', 'chess chesspuzzles codequest maze memory tictactoe dots sortbuttons n2048 four codebreaker sudoku mines nonogram fifteen puppypuzzle puppymemory flagpairs'],
@@ -129,7 +130,7 @@ const App = (() => {
     const seg = util.el('div', 'seg'), pill = util.el('i'), tiles = util.el('div', 'tiles'), note = util.el('div', 'status');
     seg.append(pill);
     const tabs = [false, true].map(isOnline => {
-      const count = mine.filter(g => !!g.online === isOnline).length;
+      const count = mine.filter(g => !!g.online === isOnline && !g.tool).length;
       const b = util.el('button', '', `${isOnline ? '🌐 Online' : '📴 Offline'} · ${count}`);
       b.type = 'button';
       b.onclick = () => { online = isOnline; store.set('tab.' + who, online); tone(isOnline ? 620 : 520, 0.06); paint(); };
@@ -229,7 +230,7 @@ const App = (() => {
         a.style.setProperty('--i', i * 2);
         const text = util.el('div');
         const mine = games.filter(g => g.who === key), stars = mine.reduce((n, g) => n + (g.levels ? Levels.sum(g) : 0), 0);
-        text.append(util.el('b', '', p.name), util.el('small', '', `${mine.length} games${stars ? ` · ⭐ ${stars}` : ''}`));
+        text.append(util.el('b', '', p.name), util.el('small', '', `${mine.filter(g => !g.tool).length} games${stars ? ` · ⭐ ${stars}` : ''}`));
         a.append(cover('p-' + key, 'face'), text);
         grid.append(a);
       });
@@ -251,7 +252,7 @@ const App = (() => {
 
   /* Keyboard everywhere: Esc goes back, arrows move between menu items, 1–4 answer quizzes. */
   function keyboard(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input, textarea')) return;   // not while somebody is typing
     const [, kind] = location.hash.split('/');
     if (e.key === 'Escape') { const back = document.getElementById('back'); if (!back.classList.contains('hidden')) location.hash = back.getAttribute('href'); return; }
     if (kind === 'g') {

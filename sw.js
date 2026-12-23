@@ -1,9 +1,9 @@
 /* Offline support. Bump VERSION whenever a file in FILES changes; the app then updates itself on the next visit.
    Covers, voice recordings and the chess engine live in their own cache, so a normal update does not download them again. Bump MEDIA when a cover changes
    (voice packs have a new file name whenever they change). */
-const VERSION = 'vjgc-v14', MEDIA = 'vjgc-media-1';
+const VERSION = 'vjgc-v15', MEDIA = 'vjgc-media-1';
 const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'css/coloring.css', 'css/fredoka.woff2', 'css/baloo-tamil.woff2', 'js/voice.js', 'js/levels.js', 'js/core.js', 'js/kit.js', 'js/dots-data.js', 'js/aaradhana.js', 'js/aathvik.js',
-  'js/kids-more.js', 'js/aara-creative.js', 'js/motor.js', 'js/aara-numbers.js', 'js/shared-games.js', 'js/aathvik-code.js', 'js/kids-learn.js', 'js/tamil-data.js', 'js/tamil-shapes.js', 'js/tamil.js', 'js/tamil-games.js', 'js/online.js',
+  'js/kids-more.js', 'js/aara-creative.js', 'js/motor.js', 'js/aara-numbers.js', 'js/shared-games.js', 'js/aathvik-code.js', 'js/kids-learn.js', 'js/tamil-data.js', 'js/tamil-shapes.js', 'js/tamil.js', 'js/tamil-games.js', 'js/my-voice.js', 'js/flash-games.js', 'js/online.js',
   'js/words5.js', 'js/chess-engine.js', 'js/chess-worker.js', 'js/openings.js', 'js/chess-coach.js', 'js/vinoth.js', 'js/aathvik-chess.js', 'audio/index.json', 'art/index.json', 'manifest.webmanifest', 'icon.png'];
 
 /* one complete set of files per version: never a mix of old and new */
