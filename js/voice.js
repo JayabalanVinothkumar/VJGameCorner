@@ -1,4 +1,5 @@
 /* Voice: plays recorded, natural-sounding speech from audio/. One pack of short MP3 clips per language, so it also works offline.
+   Recordings made in the app (My Voice, js/my-voice.js) stay on the device and are used before the packs.
    A phrase without a recording falls back to the best voice installed on the device. */
 const Voice = (() => {
   const LOCALE = { en: 'en-GB', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', ta: 'ta-IN' };
@@ -17,6 +18,29 @@ const Voice = (() => {
   const wake = () => { try { if (context().state !== 'running') ctx.resume(); } catch (e) { /* no audio */ } };
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(t => window.addEventListener(t, wake, { passive: true, capture: true }));
 
+  /* the family's own recordings: WAV files in this browser's database, nothing is uploaded */
+  const own = (() => {
+    const keys = new Set(); let db = null;
+    const open = () => db || (db = new Promise((ok, no) => {
+      const r = indexedDB.open('vjgc-voice', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('clips'); r.onerror = () => no(r.error);
+      r.onsuccess = () => { r.result.onclose = r.result.onversionchange = () => { r.result.close(); db = null; }; ok(r.result); };
+    }).catch(e => { db = null; throw e; }));
+    const once = (mode, fn) => open().then(d => new Promise((ok, no) => { const t = d.transaction('clips', mode), q = fn(t.objectStore('clips')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error || new Error('not stored')); }));
+    /* Safari drops the connection now and then: try a second time with a fresh one */
+    const run = (mode, fn) => once(mode, fn).catch(() => { db = null; return once(mode, fn); });
+    const load = run('readonly', s => s.getAllKeys()).then(l => l.forEach(k => keys.add(k))).catch(() => { /* no database: the packs still work */ });
+    const id = (text, lang) => lang + '|' + norm(text), forget = k => decoded.delete('own ' + k);
+    return {
+      ready: Promise.race([load, new Promise(ok => setTimeout(ok, 1500))]),   // a slow database must never keep the games silent
+      has: (text, lang = 'ta') => keys.has(id(text, lang)), count: () => keys.size, id,
+      get: k => run('readonly', s => s.get(k)),
+      async put(text, wav, lang = 'ta') { const k = id(text, lang); await run('readwrite', s => s.put(wav, k)); keys.add(k); forget(k); },
+      async drop(text, lang = 'ta') { const k = id(text, lang); await run('readwrite', s => s.delete(k)); keys.delete(k); forget(k); },
+      keys: () => [...keys], is: k => keys.has(k)
+    };
+  })();
+
   const loadIndex = () => index || (index = fetch('audio/index.json').then(r => { if (!r.ok) throw 0; return r.json(); }).catch(() => { index = null; return {}; }));
   async function pack(lang) {
     const all = await loadIndex();
@@ -25,8 +49,15 @@ const Voice = (() => {
     const data = await packs[lang];
     return data && { data, clips: all[lang].clips };
   }
-  async function clip(lang, text) {
+  async function clip(lang, text, packOnly) {
     const key = lang + '|' + norm(text);
+    if (!packOnly) {
+      await own.ready;
+      if (own.is(key)) {
+        if (decoded.has('own ' + key)) return decoded.get('own ' + key);
+        try { const mine = await context().decodeAudioData((await own.get(key)).slice(0)); decoded.set('own ' + key, mine); return mine; } catch (e) { /* unreadable: use the pack */ }
+      }
+    }
     if (decoded.has(key)) return decoded.get(key);
     const p = await pack(lang), at = p && p.clips[norm(text)];
     if (!at) return null;
@@ -78,8 +109,16 @@ const Voice = (() => {
     endsAt = at; log.push(parts.map(p => p.join('|')).join(' + '));
   }
 
+  /* for the recording page: plays one phrase even when the games are muted; own = false plays the app's voice. Returns the length in seconds. */
+  async function preview(text, lang = 'ta', mine = true) {
+    const me = ++turn, b = await clip(lang, text, !mine), c = context(); if (!b || me !== turn) return 0;
+    hush(); if (c.state !== 'running') await Promise.race([c.resume().catch(() => {}), new Promise(ok => setTimeout(ok, 500))]);
+    if (me !== turn) return 0;
+    const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.onended = () => { s.over = true; }; s.start(); playing.push(s); return b.duration;
+  }
+
   return {
-    say, norm, misses, log, context,
+    say, norm, misses, log, context, own, preview,
     stop() { turn++; hush(); },
     mute(m) { muted = m; if (m) { turn++; hush(); } },
     /* fetch the recordings early, so the first phrase is not late */

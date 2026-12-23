@@ -88,6 +88,8 @@
       W('👩‍🏫', 'teacher', 'die Lehrerin', 'la maîtresse', 'la maestra', 'ஆசிரியர்', 'aasiriyar'), W('🧒', 'friend', 'der Freund', "l'ami", 'el amigo', 'நண்பன்', 'nanban'), W('⚽', 'ball', 'der Ball', 'le ballon', 'la pelota', 'பந்து', 'pandhu'), W('🕒', 'clock', 'die Uhr', "l'horloge", 'el reloj', 'கடிகாரம்', 'kadigaaram')]
   };
   /* three levels per topic: learn the words, choose the word, listen and choose the picture */
+  App.taCards = Object.values(TOPICS).flat().map(w => ({ ch: w.ta, tr: w.tr, e: w.e, en: w.en }));   // for My Voice
+  App.langCards = Object.values(TOPICS).flat();   // for the card games
   const NAMES = Object.keys(TOPICS), STEP = ['learn', 'choose the word', 'listen'], lesson = i => i < NAMES.length * 3 ? [TOPICS[NAMES[Math.floor(i / 3)]], i % 3, NAMES[Math.floor(i / 3)]] : [Object.values(TOPICS).flat(), 1 + i % 2, '🌍 All words'];
   function languages(root, c, who) {
     const [list, step] = lesson(c.level), L = Object.keys(LANGS), N = who === 'aara' ? 3 : 4, ROUNDS = 8; let lang = c.kept() || 'de', i = 0, round = 0, wrong = 0, last = null;
