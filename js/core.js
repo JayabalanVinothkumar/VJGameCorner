@@ -7,6 +7,7 @@ const App = (() => {
   };
   /* menu sections, in order; a game that is not listed goes to the last one */
   const SECTIONS = [
+    ['Tamil', 'tamil tamiltrace tamilpop tamiltrain tamilpairs tamilfrog tamilshop tamilmachine tamilsearch tamil-expert'],
     ['Create and pretend', 'coloring dressup stickers pizza icecream garden petcare music arsketch asmrcolor beads puppystudio'],
     ['Move and react', 'hillclimb catcher fairy drive dance beetrail pour snake breakout buzzwire aim tower beat slicer simon'],
     ['Think and solve', 'chess chesspuzzles codequest maze memory tictactoe dots sortbuttons n2048 four codebreaker sudoku mines nonogram fifteen puppypuzzle puppymemory flagpairs'],
@@ -232,7 +233,8 @@ const App = (() => {
         a.append(cover('p-' + key, 'face'), text);
         grid.append(a);
       });
-      v.append(grid);
+      const credit = util.el('a', 'credit', 'Tamil letters and words spoken by Sriveenkat, Booradleyp and others · CC BY-SA'); credit.href = 'https://github.com/JayabalanVinothkumar/VJGameCorner/blob/main/audio/CREDITS.md'; credit.target = '_blank'; credit.rel = 'noopener';
+      v.append(grid, credit);
     }
   }
 

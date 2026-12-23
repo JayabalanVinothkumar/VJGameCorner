@@ -1,6 +1,6 @@
 /* Every phrase the app says, as { lang: [[key, how to read it aloud], …] }. Runs inside the page (see 1_lines.py). */
 (() => {
-  const out = { en: [], de: [], fr: [], es: [], ta: [] };
+  const out = { en: [], de: [], fr: [], es: [], ta: [], human: [] };   // human: Tamil phrases that must come from a real person (2_human_ta.py)
   const add = (lang, text, aloud) => out[lang].push([text, aloud || text]);
   /* every game lists its own phrases (App.voiced); [key, aloud] where they are read differently */
   App.voiced.forEach(f => Object.entries(f()).forEach(([l, list]) => list.forEach(t => Array.isArray(t) ? add(l, ...t) : add(l, t))));

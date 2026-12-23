@@ -7,7 +7,7 @@ def tidy(w,sr):
     loud=np.sqrt((e[e>e.max()*.15]**2).mean()); w*=min(.125/loud,.95/np.abs(w).max()); w=np.tanh(w*1.0)
     f=int(sr*.012); w[:f]*=np.linspace(0,1,f); w[-f*3:]*=np.linspace(1,0,f*3); return w
 index={}
-for l in L:
+for l in [k for k in L if k!='human']:
     blob=bytearray(); clips={}; dur=0
     for k,_ in L[l]:
         f=f"raw/{l}-{hashlib.md5(k.encode()).hexdigest()[:12]}.wav"

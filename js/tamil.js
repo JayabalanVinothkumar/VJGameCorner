@@ -1,78 +1,63 @@
-/* Tamil on every profile. Kids start from the first letter; Vinoth gets expert challenges. All offline. */
+/* Tamil on every profile. Kids start from the first letter; Vinoth gets expert challenges. All offline.
+   Letters, words and their recordings are listed in tamil-data.js, the outlines for tracing in tamil-shapes.js, more games in tamil-games.js. */
 (() => {
-  const L = (ch, tr, word, wtr, e, en) => ({ ch, tr, word, wtr, e, en });
+  const A = App.TA, { T, VOWELS, CONS, FAMILIES, PICTURES } = A;
 
-  /* ---- the alphabet, each letter with a word a child knows ---- */
-  const VOWELS = [
-    L('அ', 'a', 'அம்மா', 'amma', '👩', 'mum'), L('ஆ', 'aa', 'ஆடு', 'aadu', '🐐', 'goat'), L('இ', 'i', 'இலை', 'ilai', '🍃', 'leaf'),
-    L('ஈ', 'ee', 'ஈ', 'ee', '🪰', 'fly'), L('உ', 'u', 'உப்பு', 'uppu', '🧂', 'salt'), L('ஊ', 'oo', 'ஊசி', 'oosi', '🪡', 'needle'),
-    L('எ', 'e', 'எலி', 'eli', '🐭', 'mouse'), L('ஏ', 'ae', 'ஏணி', 'aeni', '🪜', 'ladder'), L('ஐ', 'ai', 'ஐந்து', 'ainthu', '5️⃣', 'five'),
-    L('ஒ', 'o', 'ஒட்டகம்', 'ottagam', '🐪', 'camel'), L('ஓ', 'oa', 'ஓடம்', 'oadam', '⛵', 'boat'), L('ஔ', 'au', 'ஔவையார்', 'auvaiyaar', '👵', 'Avvaiyar, the poet')
-  ];
-  const CONS = [
-    L('க', 'ka', 'கப்பல்', 'kappal', '🚢', 'ship'), L('ங', 'nga', 'சங்கு', 'sangu', '🐚', 'conch'), L('ச', 'sa', 'சட்டை', 'sattai', '👕', 'shirt'),
-    L('ஞ', 'gna', 'ஞாயிறு', 'gnaayiru', '☀️', 'sun'), L('ட', 'da', 'பட்டம்', 'pattam', '🪁', 'kite'), L('ண', 'Na', 'கண்', 'kaN', '👁️', 'eye'),
-    L('த', 'tha', 'தக்காளி', 'thakkaali', '🍅', 'tomato'), L('ந', 'na', 'நண்டு', 'nandu', '🦀', 'crab'), L('ப', 'pa', 'பந்து', 'pandhu', '⚽', 'ball'),
-    L('ம', 'ma', 'மயில்', 'mayil', '🦚', 'peacock'), L('ய', 'ya', 'யானை', 'yaanai', '🐘', 'elephant'), L('ர', 'ra', 'ரோஜா', 'roajaa', '🌹', 'rose'),
-    L('ல', 'la', 'பல்', 'pal', '🦷', 'tooth'), L('வ', 'va', 'வண்டு', 'vandu', '🐞', 'beetle'), L('ழ', 'zha', 'பழம்', 'pazham', '🍌', 'fruit'),
-    L('ள', 'La', 'தேள்', 'thaeL', '🦂', 'scorpion'), L('ற', 'Ra', 'ஆறு', 'aaRu', '🏞️', 'river'), L('ன', 'na (end)', 'மீன்', 'meen', '🐟', 'fish')
-  ];
-  /* consonant + vowel sign, built from Unicode: க + ா = கா */
-  const SIGNS = [['', 'a'], ['ா', 'aa'], ['ி', 'i'], ['ீ', 'ee'], ['ு', 'u'], ['ூ', 'oo'], ['ெ', 'e'], ['ே', 'ae'], ['ை', 'ai'], ['ொ', 'o'], ['ோ', 'oa'], ['ௌ', 'au']];
-  const ROWS = [['க', 'k'], ['ச', 's'], ['த', 'th'], ['ப', 'p'], ['ம', 'm']];
-  const COMBOS = ROWS.flatMap(([c, r]) => SIGNS.map(([s, v]) => ({ ch: c + s, tr: r + v })));
-  const WORDS = [
-    L('அம்மா', 'amma', '', '', '👩', 'mum'), L('அப்பா', 'appa', '', '', '👨', 'dad'), L('பால்', 'paal', '', '', '🥛', 'milk'), L('மரம்', 'maram', '', '', '🌳', 'tree'),
-    L('பூ', 'poo', '', '', '🌸', 'flower'), L('நாய்', 'naai', '', '', '🐶', 'dog'), L('பூனை', 'poonai', '', '', '🐱', 'cat'), L('மீன்', 'meen', '', '', '🐟', 'fish'),
-    L('வீடு', 'veedu', '', '', '🏠', 'house'), L('பந்து', 'pandhu', '', '', '⚽', 'ball'), L('கை', 'kai', '', '', '✋', 'hand'), L('நிலா', 'nilaa', '', '', '🌙', 'moon'),
-    L('மழை', 'mazhai', '', '', '🌧️', 'rain'), L('யானை', 'yaanai', '', '', '🐘', 'elephant'), L('மயில்', 'mayil', '', '', '🦚', 'peacock'), L('தண்ணீர்', 'thaNNeer', '', '', '💧', 'water'),
-    L('சோறு', 'soaRu', '', '', '🍚', 'rice'), L('பசு', 'pasu', '', '', '🐄', 'cow'), L('கண்', 'kaN', '', '', '👁️', 'eye'), L('பழம்', 'pazham', '', '', '🍎', 'fruit')
-  ];
-
-  /* everything the recorded voice needs to know (read by tools/voice) */
   App.voiced.push(() => ({
-    ta: [...VOWELS, ...CONS].flatMap(x => [x.ch, x.word]).concat(COMBOS.map(x => x.ch), WORDS.map(x => x.ch), KURAL.map(k => k[1] + ' ' + k[2]), PROVERBS.map(p => p[0] + ' ' + p[1]), PURE.map(p => p[1]), 'அருமை'),
-    en: ['Which picture has the letter', 'How do you say this letter?', 'Which one says', ...WORDS.flatMap(x => [`Which word is ${x.en}?`, `Find the Tamil word for ${x.en}`])]
+    ta: [...KURAL.map(k => [k[1] + ' ' + k[2], k[1] + ', ' + k[2]]), ...PROVERBS.map(p => p[0] + ' ' + p[1]), ...PURE.map(p => p[1])],
+    en: ['Which picture has the letter', 'Tap the letter you hear', 'Tap the picture you hear', 'Which letter does it start with?', ...A.ALL.map(x => `Which word is ${x.en}?`)]
   }));
 
-  /* a few letters at a time: learn the cards, then answer eight questions. Every third or fourth level repeats what came before. */
+  /* ---- Learn Tamil: see and hear a few cards, then answer eight questions about them ---- */
   const cut = (list, n) => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n)), chars = l => l.map(x => x.ch).join(' ');
+  const plan = {};
   function lessons(who) {
-    const little = who === 'aara', out = [], add = (name, list, kind, from = list, learn = true) => out.push({ name, list, kind, from, learn });
-    cut(VOWELS, 4).forEach(l => add(chars(l), l, 'letter')); add('all the vowels', VOWELS, 'letter', VOWELS, false);
-    cut(WORDS.slice(0, 10), 5).forEach((l, i) => add('first words ' + (i + 1), l, 'word'));
-    cut(CONS, little ? 5 : 6).forEach(l => add(chars(l), l, 'letter')); add('all the consonants', CONS, 'letter', CONS, false);
-    cut(WORDS.slice(10), 5).forEach((l, i) => add('more words ' + (i + 1), l, 'word')); add('all the words', WORDS, 'word', WORDS, false);
-    if (!little) { cut(COMBOS, 12).forEach(l => add(`${l[0].ch} to ${l[l.length - 1].ch}`, l, 'combo')); add('every letter with every vowel', COMBOS, 'combo', COMBOS, false); }
+    if (plan[who]) return plan[who];
+    const little = who === 'aara', out = plan[who] = [], add = (name, list, kind, learn = true) => out.push({ name, list, kind, learn });
+    const words = (name, list, n) => cut(list, n).forEach((l, i, all) => add(all.length > 1 ? `${name} ${i + 1}` : name, l, 'word'));
+    cut(VOWELS, 4).forEach(l => add(chars(l), l, 'letter')); add('all the vowels', VOWELS, 'letter', false);
+    words('family', T.family, 7); words('animals', T.animals.slice(0, 14), 7);
+    cut(CONS, little ? 5 : 6).forEach(l => add(chars(l), l, 'letter')); add('all the consonants', CONS, 'letter', false);
+    words('food', T.food, little ? 6 : 8); words('nature', T.nature, 7); words('at home', T.things, 7); add('animals, food and home', [...T.animals.slice(0, 14), ...T.food, ...T.things], 'word', false);
+    words('numbers', T.numbers, 5); words('colours', T.colours, 8); words('face and body', T.body, 8); words('on the road', T.travel, 6);
+    FAMILIES.slice(0, little ? 2 : 7).forEach(l => add(chars(l), l, 'family'));
+    if (!little) { words('more animals', T.animals.slice(14), 7); words('days of the week', T.days, 7); add('every syllable', FAMILIES.flat(), 'family', false); }
+    add('every word', PICTURES, 'word', false);
     return out;
   }
+  /* the word with one written unit in colour */
+  const marked = (word, ch) => { let hit = false; return A.tiles(word).map(t => !hit && (t === ch || (ch[1] === '்' && t[0] === ch[0])) ? (hit = true, `<mark>${t}</mark>`) : t).join(''); };
   function kids(root, c, who) {
     const little = who === 'aara', S = lessons(who)[c.level], list = S.list, N = little ? (c.level < 4 ? 2 : 3) : 4, ROUNDS = 8;
-    let i = 0, round = 0, wrong = 0, last = null; const stage = c.el('div', 'ta-stage'); root.append(stage);
+    let i = 0, round = 0, wrong = 0, last = []; const stage = c.el('div', 'ta-stage'); root.append(stage);
     function cardHTML(x) {
-      if (S.kind === 'combo') return `<div class="ta-letter">${x.ch}</div><div class="fc-small">${x.tr}</div>`;
       if (S.kind === 'word') return `<div class="fc-big">${x.e}</div><div class="ta-word">${x.ch}</div><div class="fc-small">${x.tr} · ${x.en}</div>`;
-      return `<div class="ta-letter">${x.ch}</div><div class="fc-small">“${x.tr}”</div><div class="ta-eg">${x.e} <b>${x.word}</b> <span>${x.wtr} · ${x.en}</span></div>`;
+      return `<div class="ta-letter">${x.ch}</div><div class="fc-small">“${x.tr}”</div>${x.word ? `<div class="ta-eg">${x.e} <b>${marked(x.word, x.ch)}</b> <span>${x.wtr} · ${x.en}</span></div>` : ''}`;
     }
     function learn() {
-      stage.innerHTML = ''; const x = list[i], end = i === list.length - 1, card = c.el('button', 'fc-card ta-card'); card.type = 'button'; card.innerHTML = cardHTML(x); card.onclick = () => c.say(S.kind === 'letter' && x.word !== x.ch ? [x.ch, x.word] : x.ch, 'ta');
+      stage.innerHTML = ''; const x = list[i], end = i === list.length - 1, card = c.el('button', 'fc-card ta-card'); card.type = 'button'; card.innerHTML = cardHTML(x); card.onclick = () => c.say(A.say(x), 'ta');
       const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), say = c.el('button', 'btn big', '🔊'), next = c.el('button', 'btn big on', end ? '🎯 Play' : '▶'); prev.disabled = !i;
       prev.onclick = () => { i--; learn(); }; next.onclick = () => { if (end) play(); else { i++; learn(); } }; say.onclick = card.onclick; row.append(prev, say, next);
-      const strip = c.el('div', 'ta-strip'); if (S.kind !== 'word') list.forEach((y, k) => { const b = c.el('button', 'ta-chip' + (k === i ? ' on' : ''), y.ch); b.type = 'button'; b.onclick = () => { i = k; learn(); }; strip.append(b); });
+      const strip = c.el('div', 'ta-strip'); list.forEach((y, k) => { const b = c.el('button', 'ta-chip' + (k === i ? ' on' : ''), S.kind === 'word' ? y.e : y.ch); b.type = 'button'; b.setAttribute('aria-label', y.ch); b.onclick = () => { i = k; learn(); }; strip.append(b); });
       stage.append(c.el('div', 'status', `${i + 1} of ${list.length} · tap the card to hear it`), card, row, strip); card.onclick();
     }
+    const near = x => [...list, ...(S.kind === 'letter' ? (VOWELS.includes(x) ? VOWELS : CONS) : S.kind === 'family' ? A.FAM : PICTURES)];   // where wrong answers come from
     function play() {
-      stage.innerHTML = ''; const pool = round > 4 && c.level > 3 && S.kind === 'letter' && S.learn ? (list[0] === VOWELS[0] || VOWELS.includes(list[0]) ? VOWELS : CONS) : list; let x; do { x = c.pick(round > 4 ? pool : list); } while (x === last); last = x;
-      const opts = c.shuffle([x, ...c.shuffle((pool.length > N ? pool : S.kind === 'letter' ? VOWELS : S.kind === 'word' ? WORDS : COMBOS).filter(y => y !== x && y.ch !== x.ch && y.tr !== x.tr)).slice(0, N - 1)]); let ask, label, show = '', aloud;
-      if (S.kind === 'word') { ask = little ? `Which word is ${x.en}?` : `Find the Tamil word for ${x.en}`; show = `<div class="fc-big">${x.e}</div>`; label = o => o.ch; }
-      else if (S.kind === 'combo') { ask = `Which one says “${x.tr}”?`; aloud = ['Which one says', ['ta', x.ch]]; label = o => o.ch; }
-      else if (little || round % 2) { ask = `Which picture has the letter ${x.ch}?`; aloud = ['Which picture has the letter', ['ta', x.ch]]; show = `<div class="ta-letter">${x.ch}</div>`; label = o => `<span class="ta-pic">${o.e}</span><span>${o.word}</span>`; }
-      else { ask = 'How do you say this letter?'; show = `<div class="ta-letter">${x.ch}</div>`; label = o => o.tr; }
-      const card = c.el('div', 'ta-q'), row = c.el('div', 'row ta-opts'); card.innerHTML = show; let locked = false;
+      stage.innerHTML = ''; let x; do { x = c.pick(list); } while (last.includes(x.ch)); last = [...last, x.ch].slice(-Math.min(4, list.length - 1));
+      const has = (o, ch) => A.tiles(o.word).some((t, k) => (S.kind === 'family' || VOWELS.includes(x) ? !k && t === ch : t[0] === ch[0])), picture = S.kind !== 'word' && x.word && x.word !== x.ch && round % 2;
+      const others = c.shuffle(near(x).filter(o => o.ch !== x.ch && o.e !== x.e && (!picture || (o.word && !has(o, x.ch))) && (S.kind !== 'family' || picture || !x.word || A.tiles(x.word)[0] !== o.ch)));
+      const seen = new Set([x.ch, picture ? x.word : '']), opts = c.shuffle([x, ...others.filter(o => { const k = picture ? o.word : o.ch; if (seen.has(k) || seen.has(o.ch)) return false; seen.add(k); return true; }).slice(0, N - 1)]);
+      let ask, show = '', label, aloud; const own = A.say(x, false).map(t => ['ta', t]);
+      if (picture) { ask = `Which picture has the letter ${x.ch}?`; aloud = 'spoken' in x && !x.spoken ? [] : ['Which picture has the letter', ['ta', x.ch]]; show = `<div class="ta-letter">${x.ch}</div>`; label = o => `<span class="ta-pic">${o.e}</span><span>${o.word}</span>`; }
+      else if (S.kind === 'family') { ask = 'Which letter does it start with?'; aloud = [...(round ? [] : [ask]), ['ta', x.word]]; show = `<div class="fc-big">${x.e}</div>`; label = o => o.ch; }
+      else if (S.kind === 'word' && round % 2) { ask = `Which word is ${x.en}?`; aloud = ask; show = `<div class="fc-big">${x.e}</div>`; label = o => o.ch; }
+      else { ask = S.kind === 'word' ? 'Tap the picture you hear' : 'Tap the letter you hear'; aloud = [...(round < 2 ? [ask] : []), ...own]; label = o => S.kind === 'word' ? `<span class="ta-pic huge">${o.e}</span>` : o.ch; }
+      const card = c.el('div', 'ta-q'), row = c.el('div', 'row ta-opts'); let locked = false;
+      if (show) card.innerHTML = show; else { const b = c.el('button', 'ta-ear', '🔊'); b.type = 'button'; b.setAttribute('aria-label', 'hear it again'); b.onclick = () => c.say(own); card.append(b); }
       opts.forEach(o => { const b = c.el('button', 'btn big'); b.type = 'button'; b.innerHTML = label(o); b.dataset.ok = o === x ? '1' : '';
-        b.onclick = () => { if (locked) return; if (o !== x) { wrong++; c.bad(); App.shake(b); return; }
-          locked = true; b.classList.add('yes'); c.good(); c.say(x.ch, 'ta'); round++; c.wait(() => round < ROUNDS ? play() : c.passed(c.starsFor(wrong), 'அருமை! Super!', S.learn && S.kind !== 'word' ? `You know ${chars(list.slice(0, 6))}` : 'You remembered them all'), 950); }; row.append(b); });
-      stage.append(c.el('div', 'status', '⭐'.repeat(round) + '☆'.repeat(ROUNDS - round)), c.el('div', 'prompt', ask), card, row); c.say(aloud || ask);
+        b.onclick = () => { if (locked) return; if (o !== x) { wrong++; c.bad(); App.shake(b); if (S.kind === 'word' || picture) c.say(o.word, 'ta'); return; }
+          locked = true; b.classList.add('yes'); c.good(); c.say(A.say(x), 'ta'); round++; c.wait(() => round < ROUNDS ? play() : c.passed(c.starsFor(wrong), 'அருமை! Super!', S.learn ? `You know ${S.kind === 'word' ? S.name : chars(list.slice(0, 6))}` : 'You remembered them all'), 1500); }; row.append(b); });
+      stage.append(c.el('div', 'status', '⭐'.repeat(round) + '☆'.repeat(ROUNDS - round)), c.el('div', 'prompt', ask), card, row); if (aloud.length) c.say(aloud);
     }
     S.learn ? learn() : play();
   }
@@ -150,50 +135,44 @@ score >= NEED ? c.passed(score === ROUNDS ? 3 : score > NEED ? 2 : 1, score >= 9
     paint();
   }});
 
-
-  /* ---- Tamil tracing: trace each letter over a dotted guide ---- */
-  const traceSets = who => [...cut(VOWELS, 3), ...cut(CONS, 3), ...(who === 'aara' ? [] : [...cut(COMBOS.map(x => ({ ...x, word: '', e: '' })), 6), ...cut(WORDS.map(x => ({ ...x, word: x.ch, wtr: x.tr })), 5)])].map(list => ({ list }));
+  /* ---- Tamil Tracing: paint each letter with a finger. The letters are ready-made outlines, so they look the same and sit in the middle on every device. ---- */
+  const AYTHAM = { ch: 'ஃ', tr: 'akh', word: '', e: '', en: '' };
+  const traceSets = who => {
+    const mine = [A.NAMES[who]];
+    return (who === 'aara' ? [...cut(VOWELS, 3), ...cut(CONS, 3), ...cut(A.TRACEWORDS.slice(0, 8), 4), mine]
+      : [...cut([...VOWELS, AYTHAM], 5), ...cut(CONS, 6), ...cut(A.FAM, 6), ...cut(A.TRACEWORDS, 5), mine]).map(list => ({ list }));
+  };
   function trace(root, c, who) {
-    const little = who === 'aara', SIZE = 400, STEP = 7, D = App.dpr;
+    const little = who === 'aara', SIZE = 400, STEP = 7, D = App.dpr, K = SIZE / 1000;   // outlines are drawn on a 1000 x 1000 board
     const list = traceSets(who)[c.level].list;
     const INKS = ['#db2777', '#7c3aed', '#2563eb', '#059669', '#ea580c', '#dc2626'];
-    let idx = 0, mask, targets, outside, samples, drawing = false, last = null, done = false, ink;
+    let idx = 0, mask, targets, outside, samples, drawing = false, last = null, done = false, ink, shape;
     const info = c.el('div', 'ta-eg ta-trace-eg'), status = c.el('div', 'status');
     const canvas = c.el('canvas', 'board ta-trace'); canvas.width = canvas.height = SIZE * D;
     const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.scale(D, D);
-    const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), again = c.el('button', 'btn big', '🧽 Again'), hear = c.el('button', 'btn big', '🔊'), next = c.el('button', 'btn big on', '▶');
+    const row = c.el('div', 'row'), prev = c.el('button', 'btn big', '◀'), again = c.el('button', 'btn big', '🧽'), hear = c.el('button', 'btn big', '🔊'), next = c.el('button', 'btn big on', '▶');
+    again.setAttribute('aria-label', 'start this letter again'); hear.setAttribute('aria-label', 'hear it');
     row.append(prev, again, hear, next); root.append(info, canvas, status, row);
-    const item = () => list[idx], got = Array(list.length).fill(0);
-    let gx = SIZE / 2, gy = SIZE / 2;
-    function guide(ch) {
-      const fam = '"Tamil Sangam MN","Noto Sans Tamil","Latha",system-ui,sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-      let fs = 300; ctx.font = `700 ${fs}px ${fam}`;
-      const box = () => { const m = ctx.measureText(ch); return [m.actualBoundingBoxLeft + m.actualBoundingBoxRight, m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, m]; };
-      let [w, h] = box(); const k = Math.min(SIZE * .8 / w, SIZE * .74 / h); fs = Math.floor(fs * k); ctx.font = `700 ${fs}px ${fam}`;
-      const [, , m] = box();
-      gx = SIZE / 2 + (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
-      gy = SIZE / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-    }
+    const item = () => list[idx], got = Array(list.length).fill(0), sound = () => A.say(item());
+    const paint = fn => { ctx.save(); ctx.scale(K, K); fn(); ctx.restore(); };
     function draw() {
-      const x = item(); done = false; outside = 0; samples = 0; ink = INKS[(c.level * 3 + idx) % INKS.length];
-      ctx.clearRect(0, 0, SIZE, SIZE); guide(x.ch);
-      ctx.fillStyle = '#000'; ctx.fillText(x.ch, gx, gy);
+      const x = item(); done = false; outside = 0; samples = 0; ink = INKS[(c.level * 3 + idx) % INKS.length]; shape = new Path2D(App.taShapes[x.ch]);
+      ctx.clearRect(0, 0, SIZE, SIZE); paint(() => { ctx.fillStyle = '#000'; ctx.fill(shape); });
       const px = ctx.getImageData(0, 0, SIZE * D, SIZE * D).data, at = (X, Y) => px[((Math.round(Y) * D) * SIZE * D + Math.round(X) * D) * 4 + 3];
       mask = (X, Y) => X >= 0 && Y >= 0 && X < SIZE && Y < SIZE && at(X, Y) > 40;
       targets = []; for (let y = 0; y < SIZE; y += STEP) for (let X = 0; X < SIZE; X += STEP) if (at(X, y) > 200) targets.push({ x: X, y, hit: false });
-      canvas.dataset.pts = JSON.stringify(targets.map(t => [t.x, t.y]));
+      canvas.dataset.pts = JSON.stringify(targets.map(t => [t.x, t.y])); canvas.dataset.ch = x.ch;
       ctx.clearRect(0, 0, SIZE, SIZE);
-      ctx.fillStyle = '#eef2f7'; ctx.fillText(x.ch, gx, gy);
-      ctx.setLineDash([6, 7]); ctx.lineWidth = 2.5; ctx.strokeStyle = '#94a3b8'; ctx.strokeText(x.ch, gx, gy); ctx.setLineDash([]);
+      paint(() => { ctx.fillStyle = '#e8edf5'; ctx.fill(shape); ctx.setLineDash([16, 18]); ctx.lineWidth = 6; ctx.strokeStyle = '#94a3b8'; ctx.stroke(shape); });
       const st = got[idx];
-      info.innerHTML = x.word ? `${x.e} <b>${x.word}</b> <span>${x.wtr || x.tr}${x.en ? ' · ' + x.en : ''}</span>` : `<b>${x.ch}</b> <span>“${x.tr}”</span>`;
+      info.innerHTML = x.word ? `${x.e} <b>${marked(x.word, x.ch)}</b> <span>${x.wtr || x.tr}${x.en ? ' · ' + x.en : ''}</span>` : `<b>${x.ch}</b> <span>“${x.tr}”</span>`;
       status.textContent = `${idx + 1} of ${list.length} · trace it with your finger${st ? ' · ' + '⭐'.repeat(st) : ''}`;
-      prev.disabled = !idx; next.disabled = !st || idx === list.length - 1; c.say(x.word && x.word !== x.ch ? [x.ch, x.word] : x.ch, 'ta');
+      prev.disabled = !idx; next.disabled = !st || idx === list.length - 1; c.say(sound(), 'ta');
     }
     const pos = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * SIZE / r.width, (e.clientY - r.top) * SIZE / r.height]; };
     const brush = little ? 40 : 30, reach = little ? 20 : 15;
     function stroke(p) {
+      if (done) return;
       ctx.globalCompositeOperation = 'source-atop'; ctx.strokeStyle = ink; ctx.lineWidth = brush; ctx.lineCap = ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(...last); ctx.lineTo(...p); ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
       const n = Math.max(1, Math.ceil(Math.hypot(p[0] - last[0], p[1] - last[1]) / 4));
@@ -204,13 +183,14 @@ score >= NEED ? c.passed(score === ROUNDS ? 3 : score > NEED ? 2 : 1, score >= 9
       }
       last = p;
       const cover = targets.filter(t => t.hit).length / targets.length;
-      if (!done && cover > (little ? .8 : .86)) {
+      if (cover > (little ? .8 : .86)) {
         const messy = outside / samples;
-        if (messy > (little ? .45 : .3)) { status.textContent = 'Nearly! Try to stay inside the dotted lines 🧽'; return; }
+        if (messy > (little ? .45 : .3)) { status.textContent = 'Nearly! Wipe it 🧽 and stay inside the dotted lines'; return; }
         done = true; const st = messy < .12 ? 3 : messy < .25 ? 2 : 1; got[idx] = Math.max(got[idx], st); next.disabled = idx === list.length - 1;
-        c.good(); c.say([item().ch, 'அருமை'], 'ta'); status.textContent = `${'⭐'.repeat(st)} அருமை! Beautiful!`; canvas.classList.add('ta-done');
+        paint(() => { ctx.fillStyle = ink; ctx.fill(shape); });   // fill what little is missing
+        c.good(); c.say(sound(), 'ta'); status.textContent = `${'⭐'.repeat(st)} அருமை! Beautiful!`; canvas.classList.add('ta-done');
         c.wait(() => canvas.classList.remove('ta-done'), 900);
-c.wait(() => { if (got.every(Boolean)) c.passed(Math.round(got.reduce((x, y) => x + y, 0) / got.length), 'All traced!', chars(list)); else { idx = got.findIndex(g => !g); draw(); } }, 1500);
+        c.wait(() => { if (got.every(Boolean)) c.passed(Math.round(got.reduce((x, y) => x + y, 0) / got.length), 'All traced!', chars(list)); else { idx = got.findIndex(g => !g); draw(); } }, 1900);
       }
     }
     c.on(canvas, 'pointerdown', e => { e.preventDefault(); drawing = true; last = pos(e); stroke(last); });
@@ -218,9 +198,9 @@ c.wait(() => { if (got.every(Boolean)) c.passed(Math.round(got.reduce((x, y) => 
     c.on(window, 'pointerup', () => { drawing = false; }); c.on(window, 'pointercancel', () => { drawing = false; });
     prev.onclick = () => { if (idx) { idx--; draw(); } };
     next.onclick = () => { if (idx < list.length - 1) { idx++; draw(); } };
-    again.onclick = draw; hear.onclick = () => c.say(item().word && item().word !== item().ch ? [item().ch, item().word] : item().ch, 'ta');
+    again.onclick = draw; hear.onclick = () => c.say(sound(), 'ta');
     draw();
   }
-  ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamiltrace-' + who, title: 'Tamil Tracing', icon: '✍️', blurb: 'Trace அ ஆ இ', levels: traceSets(who).length, goal: i => chars(traceSets(who)[i].list), start: (root, c) => trace(root, c, who) }));
   ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamil-' + who, title: 'Learn Tamil', icon: '🪔', blurb: 'அ ஆ இ from the start', levels: lessons(who).length, goal: i => lessons(who)[i].name, start: (root, c) => kids(root, c, who) }));
+  ['aara', 'aathvik'].forEach(who => App.add({ who, id: 'tamiltrace-' + who, title: 'Tamil Tracing', icon: '✍️', blurb: 'Trace அ ஆ இ', levels: traceSets(who).length, goal: i => chars(traceSets(who)[i].list), start: (root, c) => trace(root, c, who) }));
 })();
