@@ -4,13 +4,21 @@ Pick a player, pick a game. Plain HTML, CSS and JavaScript with no build step.
 
 | Player | Works offline | Needs internet |
 |---|---|---|
-| Aaradhana | Colouring Studio, Memory Match, Trace It, Bunny Maze, Join the Dots, Music Keys, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Flashcards, Languages, Add Them Up, Take Away, Missing Number, Jump Counting, Ten Frame, Bee Trail, Bead Threading, Sort the Buttons, Pour the Juice, Dress Up, Sticker World, Pizza Chef, Ice Cream Shop, Flower Garden, My Little Pet, Fruit Basket, Fairy Flight, Rainbow Road, Dance Party, Learn Tamil, Tamil Tracing | Puppy Puzzle, Puppy Pairs, Puppy Studio |
-| Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Brick Breaker, Code Breaker, Tell the Time, Number Patterns, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Code Quest, Chess Puzzles, Flashcards, Languages, Learn Tamil, Tamil Tracing, Buzz Wire, Bullseye, Sky Tower, Beat Tap, Fruit Slicer | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
+| Aaradhana | Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Colouring Studio, Memory Match, Trace It, Bunny Maze, Join the Dots, Music Keys, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Flashcards, Languages, Add Them Up, Take Away, Missing Number, Jump Counting, Ten Frame, Bee Trail, Bead Threading, Sort the Buttons, Pour the Juice, Dress Up, Sticker World, Pizza Chef, Ice Cream Shop, Flower Garden, My Little Pet, Fruit Basket, Fairy Flight, Rainbow Road, Dance Party, Learn Tamil, Tamil Tracing | Puppy Puzzle, Puppy Pairs, Puppy Studio |
+| Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Brick Breaker, Code Breaker, Tell the Time, Number Patterns, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Code Quest, Chess Puzzles, Flashcards, Languages, Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Letter Machine, Tamil Word Search, Buzz Wire, Bullseye, Sky Tower, Beat Tap, Fruit Slicer | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
 | Vinoth | Chess, Sudoku, Minesweeper, Five Letters, Nonogram, 15 Puzzle, Tamil Expert | Flag Master, General Knowledge, History Quiz |
 
 ## Levels
 
-Almost every game has levels: 80 games, more than 1,100 levels. A finished level earns one to three stars, its page is torn off the pad and the next, harder level appears. The small page in the title bar opens the calendar with all levels; each level opens when the one before it is done. The paper pad, the curling page and the tilted tiles come from [SubsCaly](https://github.com/JayabalanVinothkumar/SubsCaly).
+Almost every game has levels: 92 games, more than 1,300 levels. A finished level earns one to three stars, its page is torn off the pad and the next, harder level appears. The small page in the title bar opens the calendar with all levels; each level opens when the one before it is done. The paper pad, the curling page and the tilted tiles come from [SubsCaly](https://github.com/JayabalanVinothkumar/SubsCaly).
+
+## Tamil for the kids
+
+Every letter and word that the kids' Tamil games say is a recording of a real person. `js/tamil-data.js` lists them (123 words, 12 vowels, 18 consonants, the recorded syllables); a new word needs a recording. The games are in `js/tamil.js` and `js/tamil-games.js`.
+Kurals, proverbs, names and a few flashcards have no free recording yet and use a computer voice.
+The tracing letters are ready-made outlines (`js/tamil-shapes.js`, made by `tools/make_tamil_shapes.py`). Do not measure Tamil text on a canvas: Safari returns the typing width, not the shape, and letters get cut off.
+Nothing may stick out of the page at the side, not even for a moment or behind the page: iPadOS then shrinks everything.
+`python3 tools/check_ipad.py` tests all of this.
 
 ## Chess coach
 
@@ -45,4 +53,4 @@ Levels, stars, unfinished chess games and the mute setting are stored on the dev
 
 ## Credits
 
-Cover artwork: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT). Voices: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0), [Supertonic](https://github.com/supertone-inc/supertonic) (OpenRAIL-M), [Indic-TTS](https://github.com/AI4Bharat/Indic-TTS) by AI4Bharat (MIT). Font: Fredoka (OFL). Chess engine: [Stockfish 10](https://github.com/niklasf/stockfish.js) (GPL-3.0, unchanged files and licence in `engine/`), running in its own worker.
+Cover artwork: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft (MIT). Voices: [Kokoro](https://github.com/hexgrad/kokoro) (Apache 2.0), [Supertonic](https://github.com/supertone-inc/supertonic) (OpenRAIL-M), [Indic-TTS](https://github.com/AI4Bharat/Indic-TTS) by AI4Bharat (MIT). Tamil letters and words: real speakers from Wikimedia Commons and Lingua Libre (CC BY-SA and CC0, named in [audio/CREDITS.md](audio/CREDITS.md)), collected by [kid-Learning-games](https://github.com/rajeswarandhandapani/kid-Learning-games). Fonts: Fredoka, [Baloo Thambi 2](https://github.com/EkType/Baloo2) (OFL). Chess engine: [Stockfish 10](https://github.com/niklasf/stockfish.js) (GPL-3.0, unchanged files and licence in `engine/`), running in its own worker.

@@ -1,33 +1,21 @@
-# Tamil recordings: letters are spoken inside a sentence and cut out by the model's own timing, words close a short sentence
-import json, hashlib, os, sys, numpy as np, torch, soundfile as sf
-from tamil_tts import *
-M=load(); cfg,m,vc,v=M; plain=m.format_durations
-def take(text,cut,stretch=1.0,slow=1.1,pad0=.02,pad1=.05,fall=.05):
-    ids=m.tokenizer.text_to_ids(text); keep={}
-    def fd(o,mask):
-        d=plain(o,mask); 
-        if stretch!=1.0: d=d.clone(); d[...,cut[0]:cut[1]]=torch.round(d[...,cut[0]:cut[1]]*stretch)
-        keep['d']=d; return d
-    m.format_durations=fd
-    with torch.no_grad():
-        m.length_scale=slow; o=m.inference(torch.LongTensor(ids)[None],aux_input={'d_vectors':None,'speaker_ids':torch.LongTensor([0])})
-        w=v.model_g.inference(o['model_outputs'][0].T[None]).squeeze().numpy()
-    d=keep['d'].squeeze().numpy(); sr=vc.audio.sample_rate; e=np.concatenate([[0],np.cumsum(d)])*len(w)/d.sum()
-    a,b=int(max(0,e[cut[0]]-pad0*sr)),int(min(len(w),e[cut[1]]+pad1*sr)); w=w[a:b].copy(); n=int(.015*sr); k=int(fall*sr); w[:n]*=np.linspace(0,1,n); w[-k:]*=np.linspace(1,0,k)**1.5
-    return w,sr
-PRE='இது '
-def letter(ch):
-    vowel_long=any(s in ch for s in 'ாீூேைோௌ') or ch in 'ஆஈஊஏஐஓஔ'
-    return take(f'{PRE}{ch}, எழுத்து.',(len(PRE),len(PRE)+len(ch)),1.9 if vowel_long else 2.1,1.15)
-def word(x): return take(f'{PRE}{x}.',(len(PRE),len(PRE)+len(x)),1.0,1.32)
-def alone(x): return take(f'{x}.',(0,len(x)),1.0,1.12 if len(x)<16 else 1.05)
-if __name__=='__main__':
-    L=json.load(open('lines.json'))['ta']; os.makedirs('rawA',exist_ok=True); os.makedirs('rawB',exist_ok=True)
-    COMBO=set('ாிீுூெேைொோௌ')
-    for k,x in L:
-        h=hashlib.md5(k.encode()).hexdigest()[:12]; f=f'ta-{h}.wav'
-        if len(x)==1 or (len(x)==2 and x[1] in COMBO): w,sr=letter(x); sf.write('raw/'+f,w,sr)
-        elif ' ' in x: w,sr=alone(x); sf.write('raw/'+f,w,sr)
-        else:
-            w,sr=alone(x); sf.write('rawA/'+f,w,sr); w,sr=word(x); sf.write('rawB/'+f,w,sr)
-    print('done')
+"""Step 2 for Tamil phrases that nobody recorded (Kurals, proverbs, names, a few flashcards): Indic-TTS by AI4Bharat (MIT), male speaker.
+Several takes per phrase; UTMOS (a model that predicts how natural people find a voice) picks the best one.
+    git clone --depth 1 https://github.com/tarepan/SpeechMOS     (MIT)
+    python3 2_speak_ta.py <folder of SpeechMOS>
+Compared on eight Kurals, UTMOS gave the female speaker 2.5 and the male speaker 3.1 out of 5, so everything uses the male one."""
+import hashlib, json, os, sys, numpy as np, torch, librosa, soundfile as sf
+from tamil_tts import load, make
+L = json.load(open('lines.json')); human = {k for k, _ in L['human']}; os.makedirs('raw', exist_ok=True)
+mos = torch.hub.load(sys.argv[1], 'utmos22_strong', source='local', trust_repo=True); M = load(); total = []
+def score(w, sr):
+    x = librosa.resample(w.astype('float32'), orig_sr=sr, target_sr=16000); x *= .1 / max(1e-6, float(np.sqrt((x ** 2).mean())))
+    with torch.no_grad(): return float(mos(torch.from_numpy(x)[None], 16000))
+for k, x in L['ta']:
+    if k in human: continue
+    best = None
+    for slow in ((1.0, 1.08, 1.16) if ' ' in x else (1.0, 1.1, 1.2, 1.32)):
+        for text in ([x + '.'] if ' ' in x else [x + '.', x + ',', x + '!']):
+            w, sr = make(*M, text, 1, slow); s = score(w, sr)
+            if best is None or s > best[0]: best = (s, w, sr, slow, text[-1])
+    sf.write(f"raw/ta-{hashlib.md5(k.encode()).hexdigest()[:12]}.wav", best[1], best[2]); total.append(best[0]); print(k[:30], round(best[0], 2), best[3], best[4], flush=True)
+print(len(total), 'phrases, mean', round(float(np.mean(total)), 2))
