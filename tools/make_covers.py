@@ -168,6 +168,6 @@ async def main():
             path = os.path.join(OUT, n + '.png'); open(path, 'wb').write(png)
             os.system(f'ffmpeg -y -loglevel error -i "{path}" -c:v libwebp -quality 80 "{path[:-4]}.webp" && rm "{path}"')
         await b.close()
-    json.dump(sorted(SCENES), open(os.path.join(OUT, 'index.json'), 'w'))
+    json.dump(sorted(f[:-5] for f in os.listdir(OUT) if f.endswith('.webp')), open(os.path.join(OUT, 'index.json'), 'w'))
 
 asyncio.run(main())

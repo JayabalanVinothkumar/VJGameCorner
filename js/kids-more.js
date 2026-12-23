@@ -1,275 +1,92 @@
-/* More offline games for the kids. */
+/* More offline games for Aathvik: Brick Breaker, Code Breaker, Tell the Time, Number Patterns. */
 (() => {
-  /* ---------- shared: "tap the right answer" rounds ---------- */
-  function rounds(root, c, total, make) {
-    let n = 0, q;
-    const stars = c.el('div', 'status'), prompt = c.el('div', 'prompt'), show = c.el('div'), opts = c.el('div', 'row');
-    root.append(stars, prompt, show, opts);
-    const paintStars = () => { stars.textContent = '⭐'.repeat(n) + '☆'.repeat(total - n); };
-    function next() {
-      q = make(q); paintStars();
-      prompt.textContent = q.ask; show.innerHTML = ''; opts.innerHTML = '';
-      if (q.show) show.append(q.show);
-      let locked = false;
-      q.options.forEach((o, i) => {
-        const b = c.el('button', 'btn big');
-        q.draw ? q.draw(b, o) : (b.textContent = o);
-        const right = q.index !== undefined ? i === q.index : o === q.answer;
-        b.dataset.ok = right ? '1' : '';
-        b.onclick = () => {
-          if (locked) return;
-          if (!right) { c.bad(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
-          locked = true; b.classList.add('on'); c.good(); n++; paintStars();
-          c.wait(() => {
-            if (n >= total) c.win('You did it!', `${total} stars!`, () => { n = 0; next(); });
-            else next();
-          }, 800);
-        };
-        opts.append(b);
-      });
+  const who = 'aathvik', { keys, near, clamp, shake } = App;
+
+  /* ---------- Brick Breaker: 1–3 hits needed, # cannot be broken, letters drop a power-up ---------- */
+  const WALLS = [['........', '.111111.', '.111111.', '.11W111.'], ['11111111', '1W1111L1', '11111111'], ['1.1.1.1.', '.1.1.1.1', '1.W.1.B.', '.1.1.1.1'], ['11111111', '12222221', '1W1BB1W1', '11111111'], ['...11...', '..1221..', '.12WB21.', '..1221..', '...11...'],
+    ['#.1111.#', '11222211', '11WB2L11', '#.1111.#'], ['22.22.22', '11.11.11', 'W1.B1.S1', '22.22.22', '11.11.11'], ['11111111', '1######1', '1W1BL1S1', '22222222'], ['3.3.3.3.', '.2.2.2.2', '1W1B1W1.', '.2.2.2.2'], ['..2112..', '.211112.', '2#1WB1#2', '.211112.', '..2112..', '...33...'],
+    ['1#1#1#1#', '22222222', 'W1B1L1S1', '#1#1#1#1', '22222222'], ['33333333', '2......2', '2.1WB1.2', '2.1LS1.2', '2......2', '22222222'], ['1.2.3.2.', '.2.3.2.1', '2.3#W.1.', '.3#B.1.2', '3#S.1.2.', '#L.1.2.3'], ['23333332', '32WBLS23', '2#2222#2', '32222223', '22#22#22']];
+  App.add({ who, id: 'breakout', title: 'Brick Breaker', icon: '🧱', blurb: '14 walls, power-ups', levels: WALLS.length, goal: i => ['first wall', 'three rows', 'chessboard', 'hard core', 'diamond', 'steel corners', 'towers', 'steel wall', 'triple bricks', 'the shield', 'steel teeth', 'the fortress', 'the stairs', 'the vault'][i], start(root, c) {
+    const W = 380, H = 460, COLS = 8, BW = 45, BH = 19, R = 7, GIFT = { W: '↔️', B: '⚽', L: '❤️', S: '🐢' }, COL = ['#22c55e', '#3b82f6', '#ef4444'], pace = 4.1 + c.level * .13;
+    const status = c.el('div', 'status'), canvas = c.el('canvas', 'tall'), ctx = canvas.getContext('2d'); canvas.width = W * App.dpr; canvas.height = H * App.dpr; ctx.scale(App.dpr, App.dpr); root.append(status, canvas);
+    let paddle = W / 2, pw = 84, wide = 0, slow = 0, lives = 3, lost = 0, state = 'ready', balls = [], gifts = []; const bricks = [];
+    WALLS[c.level].forEach((row, r) => [...row].forEach((k, x) => { if (k !== '.') bricks.push({ x: 10 + x * BW, y: 34 + r * (BH + 5), w: BW - 4, hits: k === '#' ? Infinity : +k || 1, gift: GIFT[k] }); }));
+    const left = () => bricks.filter(b => b.hits > 0 && b.hits < Infinity).length, total = left(), serve = () => { balls = [{ x: paddle, y: H - 38, vx: 0, vy: 0 }]; state = 'ready'; };
+    function launch() { if (state !== 'ready') return; const a = (c.rand(60) - 30) / 57; balls[0].vx = pace * Math.sin(a || .2); balls[0].vy = -pace * Math.cos(a || .2); state = 'run'; }
+    function draw() {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1e3a5f'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      bricks.forEach(b => { if (b.hits <= 0) return; ctx.fillStyle = b.hits === Infinity ? '#94a3b8' : COL[b.hits - 1]; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, BH, 5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(b.x + 4, b.y + 3, b.w - 8, 3); if (b.gift) { ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🎁', b.x + b.w / 2, b.y + BH / 2 + 1); } });
+      ctx.fillStyle = wide > 0 ? '#facc15' : '#5eead4'; ctx.beginPath(); ctx.roundRect(paddle - pw / 2, H - 28, pw, 13, 7); ctx.fill(); ctx.fillStyle = '#fff'; balls.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, R, 0, 7); ctx.fill(); });
+      ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; gifts.forEach(k => ctx.fillText(k.t, k.x, k.y)); status.textContent = (state === 'ready' ? 'Tap to launch' : `${total - left()} of ${total} bricks`) + ' · ' + '❤️'.repeat(lives); canvas.dataset.ball = balls.length ? Math.max(...balls.map(b => b.y)) + ',' + balls.reduce((m, b) => b.y > m.y ? b : m).x : '';
     }
-    next();
+    function moveBall(b) {
+      const k = slow > 0 ? .7 : 1; b.x += b.vx * k; b.y += b.vy * k; if (b.x < R || b.x > W - R) { b.vx = b.x < R ? Math.abs(b.vx) : -Math.abs(b.vx); b.x = clamp(b.x, R, W - R); } if (b.y < R) b.vy = Math.abs(b.vy);
+      if (b.vy > 0 && b.y >= H - 28 - R && b.y <= H - 14 && Math.abs(b.x - paddle) <= pw / 2 + R) { const a = clamp((b.x - paddle) / (pw / 2), -1, 1) * 1.05; b.vx = pace * Math.sin(a); b.vy = -pace * Math.cos(a); c.tone(300, .05); }
+      const q = bricks.find(q => q.hits > 0 && b.x > q.x - R && b.x < q.x + q.w + R && b.y > q.y - R && b.y < q.y + BH + R); if (!q) return;
+      const ox = Math.min(b.x - q.x + R, q.x + q.w + R - b.x), oy = Math.min(b.y - q.y + R, q.y + BH + R - b.y); if (ox < oy) b.vx = b.x < q.x + q.w / 2 ? -Math.abs(b.vx) : Math.abs(b.vx); else b.vy = b.y < q.y + BH / 2 ? -Math.abs(b.vy) : Math.abs(b.vy); if (Math.abs(b.vy) < .6) b.vy = b.vy < 0 ? -.8 : .8;
+      q.hits--; c.tone(q.hits === Infinity ? 200 : 520 + (total - left()) * 8, .05); if (q.hits === 0 && q.gift) gifts.push({ t: q.gift, x: q.x + q.w / 2, y: q.y });
+    }
+    c.every(() => {
+      if (state !== 'run' || document.getElementById('overlay')) return; balls.forEach(moveBall); balls = balls.filter(b => b.y < H + R); wide--; slow--; pw += ((wide > 0 ? 128 : 84) - pw) * .2;
+      gifts = gifts.filter(g => { g.y += 2.2; if (g.y > H - 34 && g.y < H - 8 && Math.abs(g.x - paddle) < pw / 2 + 12) { c.good(); if (g.t === '↔️') wide = 900; if (g.t === '🐢') slow = 600; if (g.t === '❤️') lives = Math.min(5, lives + 1); if (g.t === '⚽') { const b = balls[0]; if (b) balls.push({ ...b, vx: -b.vx || 1.5 }, { ...b, vx: b.vx * .4, vy: -Math.abs(b.vy) }); } return false; } return g.y < H + 20; });
+      if (!left()) { state = 'over'; draw(); return c.wait(() => c.passed(c.starsFor(lost, 1), 'Wall cleared!', lost ? `${lost} balls lost` : 'Not a single ball lost'), 400); }
+      if (!balls.length) { lives--; lost++; c.bad(); gifts = []; if (!lives) { state = 'over'; draw(); return c.failed('Game over', `${left()} bricks left`, '🧱'); } serve(); } draw();
+    }, 1000 / 60);
+    const aim = e => { const r = canvas.getBoundingClientRect(); paddle = clamp((e.clientX - r.left) * W / r.width, pw / 2, W - pw / 2); if (state === 'ready') { balls[0].x = paddle; draw(); } };
+    c.on(canvas, 'pointermove', aim); c.on(canvas, 'pointerdown', aim); c.on(canvas, 'pointerup', launch);
+    keys(c, { ArrowLeft: () => { paddle = Math.max(pw / 2, paddle - 30); if (state === 'ready') { balls[0].x = paddle; draw(); } }, ArrowRight: () => { paddle = Math.min(W - pw / 2, paddle + 30); if (state === 'ready') { balls[0].x = paddle; draw(); } }, ' ': launch }); serve(); draw();
+  }});
+
+  /* ---------- Code Breaker: pegs, colours, tries ---------- */
+  const CODES = [[3, 3, 8], [3, 4, 8], [3, 5, 8], [4, 4, 9], [4, 5, 9], [4, 6, 9], [4, 6, 8], [4, 7, 9], [5, 5, 10], [5, 6, 10], [5, 7, 10], [5, 8, 10]];
+  App.add({ who, id: 'codebreaker', title: 'Code Breaker', icon: '🔐', blurb: 'Crack the colours', levels: 12, goal: i => `${CODES[i][0]} pegs, ${CODES[i][1]} colours`, start(root, c) {
+    const [n, k, TRIES] = CODES[c.level], COL = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#a855f7', '#f97316', '#ec4899', '#92400e'], code = Array.from({ length: n }, () => c.rand(k)); let guess = [], tries = 0, over = false;
+    const status = c.el('div', 'status', '⚫ right place · ⚪ right colour, wrong place'), log = c.el('div', 'cblog'), row = c.el('div', 'cbrow now'), pad = c.el('div', 'row'), ctl = c.el('div', 'row'), back = c.el('button', 'btn', '⌫ Undo'), ok = c.el('button', 'btn on', '✔ Check'); ctl.append(back, ok); root.append(status, log, row, pad, ctl); log.dataset.code = code.join('');
+    const peg = i => { const s = c.el('span', 'peg'); if (i === undefined) s.classList.add('empty'); else s.style.setProperty('--col', COL[i]); return s; };
+    const paint = () => { row.innerHTML = ''; for (let i = 0; i < n; i++) { const p = peg(guess[i]); p.onclick = () => { guess.splice(i, 1); paint(); }; row.append(p); } ok.disabled = guess.length < n; };
+    const score = g => { let hit = 0; const a = Array(k).fill(0), b = Array(k).fill(0); g.forEach((v, i) => { if (v === code[i]) hit++; else { a[v]++; b[code[i]]++; } }); return [hit, a.reduce((s, v, i) => s + Math.min(v, b[i]), 0)]; };
+    const add = i => { if (over || guess.length >= n || i >= k) return; guess.push(i); c.tone(300 + i * 70, .08); paint(); };
+    ok.onclick = () => {
+      if (over || guess.length < n) return; const [hit, close] = score(guess); tries++; const line = c.el('div', 'cbrow'); line.append(c.el('small', '', tries)); guess.forEach(i => line.append(peg(i))); line.append(c.el('em', '', '⚫'.repeat(hit) + '⚪'.repeat(close) || '–')); log.prepend(line);
+      if (hit === n) { over = true; c.good(); return c.wait(() => c.passed(tries <= Math.ceil(TRIES * .55) ? 3 : tries <= Math.ceil(TRIES * .8) ? 2 : 1, 'Code cracked!', `${tries} ${tries === 1 ? 'try' : 'tries'}`), 600); }
+      if (tries >= TRIES) { over = true; status.innerHTML = 'The code was '; code.forEach(i => status.append(peg(i))); return c.wait(() => c.failed('Locked out', 'The code stays secret this time', '🔒'), 1800); } c.tone(220, .1); guess = []; paint(); status.textContent = `⚫ right place · ⚪ wrong place · ${TRIES - tries} tries left`;
+    };
+    COL.slice(0, k).forEach((col, i) => { const b = c.el('button', 'btn pegbtn'); b.type = 'button'; b.append(peg(i)); b.setAttribute('aria-label', 'colour ' + (i + 1)); b.onclick = () => add(i); pad.append(b); }); back.onclick = () => { guess.pop(); paint(); }; keys(c, { ...App.digits(k, add), Backspace: () => back.onclick(), Enter: () => ok.onclick() }); paint();
+  }});
+
+  /* ---------- Tell the Time ---------- */
+  const two = m => String(m).padStart(2, '0'), text = (h, m) => `${h}:${two(m)}`, ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  function face(h, m, style = '') {
+    const hand = (deg, len, w, col) => `<line x1="100" y1="100" x2="${100 + len * Math.sin(deg * Math.PI / 180)}" y2="${100 - len * Math.cos(deg * Math.PI / 180)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`; let s = '';
+    for (let i = 1; i <= 60; i++) { const a = i * Math.PI / 30, r = i % 5 ? 85 : 82; s += `<line x1="${100 + r * Math.sin(a)}" y1="${100 - r * Math.cos(a)}" x2="${100 + 88 * Math.sin(a)}" y2="${100 - 88 * Math.cos(a)}" stroke="#94a3b8" stroke-width="${i % 5 ? 1 : 3}"/>`; }
+    if (style !== 'blank') for (let i = 1; i <= 12; i++) s += `<text x="${100 + 68 * Math.sin(i * Math.PI / 6)}" y="${106 - 68 * Math.cos(i * Math.PI / 6)}" text-anchor="middle" font-size="${style === 'roman' ? 14 : 18}" font-weight="700" fill="#1e293b">${style === 'roman' ? ROMAN[i] : i}</text>`;
+    return `<svg class="clockface" viewBox="0 0 200 200" role="img" aria-label="clock"><circle cx="100" cy="100" r="94" fill="#fff" stroke="#0d9488" stroke-width="8"/>${s}${hand((h % 12) * 30 + m / 2, 42, 8, '#1e293b')}${hand(m * 6, 70, 5, '#0d9488')}<circle cx="100" cy="100" r="6" fill="#1e293b"/></svg>`;
   }
-
-  /* ---------- Aaradhana ---------- */
-  const aara = 'aara';
-
-  App.add({ who: aara, id: 'maze', title: 'Bunny Maze', icon: '🌀', blurb: 'Find the carrot', start(root, c) {
-    const N = 6;
-    let walls, pos, level = 0;
-    const status = c.el('div', 'status'), board = c.el('div', 'maze'), pad = c.el('div', 'dpad');
-    root.append(c.el('div', 'prompt', 'Help the bunny find the carrot'), status, board, pad);
-    const STEP = { up: [-1, 0, 0], right: [0, 1, 1], down: [1, 0, 2], left: [0, -1, 3] };
-    function build() {
-      /* depth-first carving: every square is reachable */
-      walls = Array.from({ length: N * N }, () => [1, 1, 1, 1]);
-      const seen = new Set([0]), stack = [0];
-      while (stack.length) {
-        const i = stack[stack.length - 1], r = Math.floor(i / N), col = i % N;
-        const next = Object.values(STEP).map(([dr, dc, side]) => ({ r: r + dr, c: col + dc, side }))
-          .filter(p => p.r >= 0 && p.r < N && p.c >= 0 && p.c < N && !seen.has(p.r * N + p.c));
-        if (!next.length) { stack.pop(); continue; }
-        const p = c.pick(next), j = p.r * N + p.c;
-        walls[i][p.side] = 0; walls[j][(p.side + 2) % 4] = 0; seen.add(j); stack.push(j);
-      }
-    }
-    function draw() {
-      board.innerHTML = ''; board.dataset.walls = JSON.stringify(walls); board.dataset.pos = pos;
-      walls.forEach((w, i) => {
-        const d = c.el('div', 'tilecell', i === pos ? '🐰' : i === N * N - 1 ? '🥕' : '');
-        d.style.borderColor = w.map(x => x ? '#7c3aed' : 'transparent').join(' ');
-        board.append(d);
-      });
-      status.textContent = `Maze ${level + 1}`;
-    }
-    function move(dir) {
-      if (pos === N * N - 1) return;
-      const [dr, dc, side] = STEP[dir];
-      if (walls[pos][side]) { c.tone(160, 0.08); return; }
-      pos += dr * N + dc; c.tone(520, 0.05); draw();
-      if (pos === N * N - 1) { c.say('Yummy carrot!'); c.wait(() => c.win('You found it!', 'Ready for another maze?', () => { level++; begin(); }), 400); }
-    }
-    ['up', 'left', 'down', 'right'].forEach(d => {
-      const b = c.el('button', 'btn ' + d, { up: '⬆️', left: '⬅️', down: '⬇️', right: '➡️' }[d]);
-      b.setAttribute('aria-label', d); b.onclick = () => move(d); pad.append(b);
-    });
-    c.on(window, 'keydown', e => { const m = e.key.match(/^Arrow(\w+)$/); if (m) { e.preventDefault(); move(m[1].toLowerCase()); } });
-    c.swipe(board, move);
-    function begin() { build(); pos = 0; draw(); }
-    begin();
+  const HOURS = ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'], german = (h, m) => m === 0 ? (h === 1 ? 'ein Uhr' : HOURS[h] + ' Uhr') : m === 15 ? `Viertel nach ${HOURS[h]}` : m === 30 ? `halb ${HOURS[h % 12 + 1]}` : `Viertel vor ${HOURS[h % 12 + 1]}`;
+  const CLOCK = [['full hours', 60], ['half hours', 30], ['quarter hours', 15], ['ten minutes', 10], ['five minutes', 5], ['auf Deutsch', 15, 'de'], ['every minute', 1], ['afternoon, 24 hours', 5, '24'], ['what time will it be?', 5, 'later'], ['Roman numbers', 5, 'roman'], ['how long is it?', 5, 'long'], ['a clock without numbers', 1, 'blank']];
+  App.add({ who, id: 'clock', title: 'Tell the Time', icon: '🕒', blurb: 'Clocks of all kinds', levels: CLOCK.length, goal: i => CLOCK[i][0], start(root, c) {
+    const [, step, kind] = CLOCK[c.level], rnd = () => [1 + c.rand(12), c.rand(60 / step) * step], show = html => { const d = c.el('div', 'clocks'); d.innerHTML = html; return d; };
+    const pickFour = (answer, make) => { const s = new Set([answer]); let g = 0; while (s.size < 4 && g++ < 400) s.add(make()); return c.shuffle([...s]); }, mix = (h, m, f) => () => { const [a, b] = rnd(); return f(c.rand(2) ? h : a, c.rand(3) ? (step === 60 ? 0 : b) : m); };
+    App.quiz(root, c, { total: 8, gentle: false, pass: 5, big: false, wide: true, title: 'Right on time!', make: () => {
+      const [h, m] = rnd();
+      if (kind === 'de') return { ask: 'Wie spät ist es?', aloud: null, show: show(face(h, m)), answer: german(h, m), options: pickFour(german(h, m), () => { const [a, b] = rnd(); return german(c.rand(2) ? h : a, b); }) };
+      if (kind === '24') { const f = (a, b) => text(a % 12 + 12, b); return { ask: 'It is afternoon or evening. What time is it?', aloud: null, show: show(face(h, m)), answer: f(h, m), options: pickFour(f(h, m), () => c.rand(3) ? mix(h, m, f)() : text(h, m)) }; }
+      if (kind === 'later') { const plus = c.pick([10, 15, 20, 25, 30, 40, 45, 50]), t = (h % 12) * 60 + m + plus, f = x => text(Math.floor(x / 60) % 12 || 12, x % 60); return { ask: `What time is it ${plus} minutes later?`, aloud: null, show: show(face(h, m)), answer: f(t), options: pickFour(f(t), () => f(t + c.pick([-60, -30, -20, -10, -5, 5, 10, 20, 60]))) }; }
+      if (kind === 'long') { const d = 15 + 5 * c.rand(24), t = (h % 12) * 60 + m, e = t + d, f = x => (x >= 60 ? `${Math.floor(x / 60)} h ` : '') + (x % 60 ? `${x % 60} min` : ''); return { ask: 'How long is it from the first clock to the second?', aloud: null, show: show(face(h, m) + '<b>→</b>' + face(Math.floor(e / 60) % 12, e % 60)), answer: f(d).trim(), options: pickFour(f(d).trim(), () => f(Math.max(5, d + c.pick([-60, -30, -15, -10, -5, 5, 10, 15, 30, 60]))).trim()) }; }
+      return { ask: 'What time is it?', aloud: null, show: show(face(h, m, kind)), answer: text(h, m), options: step === 60 ? pickFour(text(h, 0), () => c.rand(2) ? text(1 + c.rand(12), 0) : text(12, h % 12 * 5)) : pickFour(text(h, m), mix(h, m, text)) };
+    } });
   }});
 
-  App.add({ who: aara, id: 'dots', title: 'Join the Dots', icon: '✨', blurb: '1, 2, 3…', start(root, c) {
-    const SHAPES = [
-      { name: 'a star', icon: '⭐', pts: [[50,8],[61,38],[93,38],[68,58],[77,90],[50,71],[23,90],[32,58],[7,38],[39,38]] },
-      { name: 'a house', icon: '🏠', pts: [[50,10],[88,42],[78,42],[78,88],[22,88],[22,42],[12,42]] },
-      { name: 'a fish', icon: '🐟', pts: [[10,50],[30,28],[58,28],[74,44],[92,26],[92,74],[74,56],[58,72],[30,72]] },
-      { name: 'a rocket', icon: '🚀', pts: [[50,6],[66,30],[66,62],[84,84],[60,76],[50,92],[40,76],[16,84],[34,62],[34,30]] }
-    ];
-    const SIZE = 400;
-    let index = 0, next = 0;
-    const prompt = c.el('div', 'prompt'), canvas = c.el('canvas', 'board'); canvas.width = canvas.height = SIZE * App.dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(App.dpr, App.dpr);
-    root.append(prompt, canvas);
-    const P = i => SHAPES[index].pts[i].map(v => v * SIZE / 100);
-    function draw(finished) {
-      const pts = SHAPES[index].pts;
-      ctx.clearRect(0, 0, SIZE, SIZE);
-      ctx.lineWidth = 7; ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = '#db2777';
-      ctx.beginPath();
-      for (let i = 0; i < next; i++) i ? ctx.lineTo(...P(i)) : ctx.moveTo(...P(i));
-      if (finished) { ctx.closePath(); ctx.fillStyle = '#fbcfe8'; ctx.fill(); }
-      ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 17px sans-serif';
-      pts.forEach((_, i) => {
-        const [x, y] = P(i);
-        ctx.fillStyle = i < next ? '#db2777' : '#7c3aed';
-        ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(i + 1, x, y + 1);
-      });
-    }
-    function begin() { next = 0; prompt.textContent = 'Tap the dots in order: 1, 2, 3…'; canvas.dataset.pts = JSON.stringify(SHAPES[index].pts); draw(false); c.say('Tap number one'); }
-    c.on(canvas, 'pointerdown', e => {
-      const total = SHAPES[index].pts.length;
-      if (next >= total) return;
-      const r = canvas.getBoundingClientRect();
-      const x = (e.clientX - r.left) * SIZE / r.width, y = (e.clientY - r.top) * SIZE / r.height;
-      const [tx, ty] = P(next);
-      if (Math.hypot(x - tx, y - ty) > 32) return;
-      next++; c.tone(400 + next * 45, 0.12); c.say(String(next));
-      draw(next === total);
-      if (next === total) {
-        const s = SHAPES[index];
-        prompt.textContent = `${s.icon} It is ${s.name}!`; c.say(`It is ${s.name}!`);
-        c.wait(() => c.win(`It is ${s.name}!`, 'Lovely drawing', () => { index = (index + 1) % SHAPES.length; begin(); }, '🎉'), 1200);
-      }
-    });
-    begin();
-  }});
-
-  App.add({ who: aara, id: 'music', title: 'Music Keys', icon: '🎹', blurb: 'Make a tune', start(root, c) {
-    const NOTES = [['C',262,'#ef4444'],['D',294,'#f97316'],['E',330,'#eab308'],['F',349,'#22c55e'],['G',392,'#06b6d4'],['A',440,'#3b82f6'],['B',494,'#8b5cf6'],['C',523,'#ec4899']];
-    const SONG = [0,0,4,4,5,5,4,3,3,2,2,1,1,0];   // Twinkle Twinkle (traditional)
-    let step = -1;
-    const prompt = c.el('div', 'prompt', 'Tap the keys'), keys = c.el('div', 'piano'), learn = c.el('button', 'btn', '⭐ Learn Twinkle Twinkle');
-    root.append(prompt, keys, learn);
-    const buttons = NOTES.map(([name, freq, colour], i) => {
-      const b = c.el('button', 'pkey', name); b.style.background = colour; b.style.height = 230 - i * 13 + 'px';
-      b.onclick = () => {
-        c.tone(freq, 0.6);
-        if (step < 0 || i !== SONG[step]) return;
-        step++;
-        if (step === SONG.length) { step = -1; mark(); c.wait(() => c.win('Beautiful music!', 'You played the whole tune', start), 500); return; }
-        mark();
-      };
-      keys.append(b); return b;
-    });
-    function mark() {
-      buttons.forEach((b, i) => b.classList.toggle('next', step >= 0 && i === SONG[step]));
-      prompt.textContent = step < 0 ? 'Tap the keys' : `Tap the glowing key (${step + 1}/${SONG.length})`;
-    }
-    function start() { step = 0; mark(); }
-    learn.onclick = start;
-  }});
-
-  /* ---------- Aathvik ---------- */
-  const boy = 'aathvik';
-  const bestText = v => v === null ? '' : ` · Best ${v}`;
-
-  App.add({ who: boy, id: 'breakout', title: 'Brick Breaker', icon: '🧱', blurb: 'Clear the wall', start(root, c) {
-    const W = 360, H = 440, PW = 76, R = 7, COLS = 7;
-    const status = c.el('div', 'status'), canvas = c.el('canvas', 'tall'); canvas.width = W * App.dpr; canvas.height = H * App.dpr;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(App.dpr, App.dpr);
-    root.append(status, canvas);
-    let paddle, ball, v, bricks, lives, score, state;
-    const colours = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6'];
-    function serve() { ball = [paddle, H - 40]; v = [c.pick([-2.4, 2.4]), -3.6]; state = 'ready'; }
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-      bricks.forEach(b => { if (!b.hit) { ctx.fillStyle = colours[b.row]; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, 18, 5); ctx.fill(); } });
-      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(paddle - PW / 2, H - 28, PW, 12, 6); ctx.fill();
-      ctx.fillStyle = '#0d9488'; ctx.beginPath(); ctx.arc(ball[0], ball[1], R, 0, 7); ctx.fill();
-      status.textContent = state === 'ready' ? `Tap to launch · ${'❤️'.repeat(lives)}` : `Score ${score}${bestText(c.best())} · ${'❤️'.repeat(lives)}`;
-    }
-    function finish(won) { state = 'over'; c.record(score, false); c.win(won ? 'Wall cleared!' : 'Game over', `Score ${score}`, begin, won ? '🎉' : '🧱'); }
-    function tick() {
-      if (state !== 'run') return;
-      ball[0] += v[0]; ball[1] += v[1];
-      if (ball[0] < R || ball[0] > W - R) { v[0] *= -1; ball[0] = Math.max(R, Math.min(W - R, ball[0])); }
-      if (ball[1] < R) { v[1] = Math.abs(v[1]); }
-      if (v[1] > 0 && ball[1] >= H - 28 - R && ball[1] <= H - 16 && Math.abs(ball[0] - paddle) <= PW / 2 + R) {
-        v[0] = (ball[0] - paddle) / (PW / 2) * 3.6; v[1] = -Math.abs(v[1]); c.tone(300, 0.05);
-      }
-      const b = bricks.find(k => !k.hit && ball[0] > k.x - R && ball[0] < k.x + k.w + R && ball[1] > k.y - R && ball[1] < k.y + 18 + R);
-      if (b) { b.hit = true; score += 10; v[1] *= -1; c.tone(600 - b.row * 50, 0.05); if (bricks.every(k => k.hit)) { draw(); finish(true); return; } }
-      if (ball[1] > H + R) { lives--; c.bad(); if (!lives) { draw(); finish(false); return; } serve(); }
-      draw();
-    }
-    function aim(e) {
-      const r = canvas.getBoundingClientRect();
-      paddle = Math.max(PW / 2, Math.min(W - PW / 2, (e.clientX - r.left) * W / r.width));
-      if (state === 'ready') { ball[0] = paddle; draw(); }
-    }
-    c.on(canvas, 'pointermove', aim);
-    c.on(canvas, 'pointerdown', e => { aim(e); if (state === 'ready') state = 'run'; });
-    c.on(window, 'keydown', e => {
-      if (e.key === 'ArrowLeft') paddle = Math.max(PW / 2, paddle - 28);
-      if (e.key === 'ArrowRight') paddle = Math.min(W - PW / 2, paddle + 28);
-      if (e.key === ' ') { e.preventDefault(); if (state === 'ready') state = 'run'; }
-      if (state === 'ready') { ball[0] = paddle; draw(); }
-    });
-    c.every(tick, 1000 / 60);
-    function begin() {
-      paddle = W / 2; lives = 3; score = 0;
-      bricks = [];
-      for (let row = 0; row < 5; row++) for (let x = 0; x < COLS; x++) bricks.push({ row, x: 8 + x * 50, y: 36 + row * 24, w: 44, hit: false });
-      serve(); draw();
-    }
-    begin();
-  }});
-
-  App.add({ who: boy, id: 'codebreaker', title: 'Code Breaker', icon: '🔐', blurb: 'Crack the colours', start(root, c) {
-    const COLOURS = ['🔴', '🔵', '🟢', '🟡', '🟣', '🟠'], TRIES = 8;
-    const status = c.el('div', 'status'), log = c.el('div', 'card'), guessRow = c.el('div', 'word'), pad = c.el('div', 'row'), back = c.el('button', 'btn', '⌫ Undo');
-    root.append(status, log, guessRow, pad, back);
-    let code, guess, tries, over;
-    const paint = () => { guessRow.textContent = guess.map(i => COLOURS[i]).join('') + '⚪'.repeat(4 - guess.length); };
-    function score(g) {
-      let exact = 0; const a = [0,0,0,0,0,0], b = [0,0,0,0,0,0];
-      g.forEach((v, i) => { if (v === code[i]) exact++; else { a[v]++; b[code[i]]++; } });
-      return [exact, a.reduce((s, n, i) => s + Math.min(n, b[i]), 0)];
-    }
-    function add(i) {
-      if (over) return;
-      guess.push(i); paint(); c.tone(300 + i * 70, 0.08);
-      if (guess.length < 4) return;
-      const [exact, near] = score(guess); tries++;
-      log.append(c.el('div', 'prompt', `${guess.map(x => COLOURS[x]).join('')}  ✅${exact}  🔄${near}`));
-      if (exact === 4) { over = true; c.win('Code cracked!', `${tries} ${tries === 1 ? 'try' : 'tries'}`, begin); }
-      else if (tries === TRIES) { over = true; c.win('Locked out', `The code was ${code.map(x => COLOURS[x]).join('')}`, begin, '🔒'); }
-      guess = []; paint();
-      status.textContent = `${TRIES - tries} tries left · ✅ right place · 🔄 wrong place`;
-    }
-    COLOURS.forEach((col, i) => { const b = c.el('button', 'btn', col); b.setAttribute('aria-label', 'colour ' + (i + 1)); b.onclick = () => add(i); pad.append(b); });
-    back.onclick = () => { guess.pop(); paint(); };
-    function begin() {
-      code = Array.from({ length: 4 }, () => c.rand(6)); guess = []; tries = 0; over = false; log.innerHTML = ''; log.dataset.code = code.join('');
-      status.textContent = `${TRIES} tries left · ✅ right place · 🔄 wrong place`; paint();
-    }
-    begin();
-  }});
-
-  App.add({ who: boy, id: 'clock', title: 'Tell the Time', icon: '🕒', blurb: 'Read the clock', start(root, c) {
-    const text = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
-    function face(h, m) {
-      const hand = (deg, len, w, colour) => `<line x1="100" y1="100" x2="${100 + len * Math.sin(deg * Math.PI / 180)}" y2="${100 - len * Math.cos(deg * Math.PI / 180)}" stroke="${colour}" stroke-width="${w}" stroke-linecap="round"/>`;
-      let nums = '';
-      for (let i = 1; i <= 12; i++) nums += `<text x="${100 + 74 * Math.sin(i * Math.PI / 6)}" y="${106 - 74 * Math.cos(i * Math.PI / 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="#1e293b">${i}</text>`;
-      const d = c.el('div');
-      d.innerHTML = `<svg viewBox="0 0 200 200" width="230" height="230" role="img" aria-label="clock"><circle cx="100" cy="100" r="94" fill="#fff" stroke="#0d9488" stroke-width="8"/>${nums}${hand((h % 12) * 30 + m / 2, 46, 8, '#1e293b')}${hand(m * 6, 66, 5, '#0d9488')}<circle cx="100" cy="100" r="6" fill="#1e293b"/></svg>`;
-      return d;
-    }
-    rounds(root, c, 8, () => {
-      const h = 1 + c.rand(12), m = c.rand(12) * 5;
-      const answer = text(h, m), set = new Set([answer]);
-      while (set.size < 4) set.add(text(c.pick([h, 1 + c.rand(12)]), c.rand(12) * 5));
-      return { ask: 'What time is it?', show: face(h, m), answer, options: c.shuffle([...set]) };
-    });
-  }});
-
-  App.add({ who: boy, id: 'sequence', title: 'Number Patterns', icon: '📈', blurb: 'Find the rule', start(root, c) {
-    rounds(root, c, 8, () => {
-      const type = c.rand(4);
-      let s;
-      if (type === 0) { const a = 1 + c.rand(30), d = 2 + c.rand(11); s = [0,1,2,3,4].map(i => a + i * d); }
-      else if (type === 1) { const a = 1 + c.rand(5), r = 2 + c.rand(2); s = [0,1,2,3,4].map(i => a * r ** i); }
-      else if (type === 2) { const a = 1 + c.rand(5); s = [0,1,2,3,4].map(i => (a + i) ** 2); }
-      else { const d = 2 + c.rand(9), a = 60 + c.rand(40); s = [0,1,2,3,4].map(i => a - i * d); }
-      const answer = s[4], set = new Set([answer]);
-      while (set.size < 4) { const x = answer + (c.rand(21) - 10); if (x > 0) set.add(x); }
-      return { ask: 'Which number comes next?', show: c.el('div', 'card word', s.slice(0, 4).join('  ') + '  ?'), answer, options: c.shuffle([...set]) };
-    });
+  /* ---------- Number Patterns ---------- */
+  const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+  const SEQ = [['small steps', c => { const a = 1 + c.rand(20), d = 2 + c.rand(4); return i => a + i * d; }], ['going down', c => { const d = 2 + c.rand(5), a = 40 + c.rand(30); return i => a - i * d; }], ['big steps', c => { const a = c.rand(40), d = 6 + c.rand(14); return i => a + i * d; }], ['doubling', c => { const a = 1 + c.rand(6); return i => a * 2 ** i; }],
+    ['growing steps', c => { const a = 1 + c.rand(10), d = 1 + c.rand(3); return i => a + d * i * (i + 1) / 2; }], ['up and down', c => { const a = 10 + c.rand(20), u = 4 + c.rand(5), d = 1 + c.rand(3); return i => a + Math.ceil(i / 2) * u - Math.floor(i / 2) * d; }], ['times three', c => { const a = 1 + c.rand(4); return i => a * 3 ** i; }], ['square numbers', c => { const a = 1 + c.rand(6), p = c.rand(4); return i => (a + i) ** 2 + p; }],
+    ['two in one', c => { const a = 1 + c.rand(5), b = 20 + c.rand(20), d = 1 + c.rand(3), e = 2 + c.rand(4); return i => i % 2 ? b + (i >> 1) * e : a + (i >> 1) * d; }, 7], ['add the last two', c => { const s = [1 + c.rand(4), 2 + c.rand(5)]; for (let i = 2; i < 9; i++) s.push(s[i - 1] + s[i - 2]); return i => s[i]; }, 6], ['times and plus', c => { const s = [1 + c.rand(4)], m = 2, p = 1 + c.rand(3); for (let i = 1; i < 8; i++) s.push(s[i - 1] * m + p); return i => s[i]; }], ['halves', c => { const a = 3 + c.rand(7); return i => a * 32 / 2 ** i; }],
+    ['prime numbers', c => { const a = c.rand(6); return i => PRIMES[a + i]; }], ['cube numbers', c => { const a = 1 + c.rand(3); return i => (a + i) ** 3; }], ['everything mixed', null]];
+  App.add({ who, id: 'sequence', title: 'Number Patterns', icon: '📈', blurb: 'Find the rule', levels: SEQ.length, goal: i => SEQ[i][0], start(root, c) {
+    App.quiz(root, c, { total: 8, gentle: false, pass: 5, title: 'Pattern hunter!', make: () => {
+      const [, make, n = 5] = c.level === SEQ.length - 1 ? SEQ[c.rand(SEQ.length - 1)] : SEQ[c.level], f = make(c), s = Array.from({ length: n }, (_, i) => f(i)), ans = s[n - 1], spread = Math.max(4, Math.round(Math.abs(ans) * .12));
+      return { ask: 'Which number comes next?', aloud: null, show: c.el('div', 'card word seq', s.slice(0, -1).join('  ') + '  ?'), answer: ans, options: near(c, ans, 4, spread, 0) };
+    } });
   }});
 })();

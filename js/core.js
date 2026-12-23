@@ -73,7 +73,8 @@ const App = (() => {
       good() { tone(660, 0.1); tone(880, 0.15, 0.1); },
       bad() { tone(200, 0.2); },
       wait(fn, ms) { const t = setTimeout(fn, ms); cleanups.push(() => clearTimeout(t)); return t; },
-      every(fn, ms) { const t = setInterval(fn, ms); cleanups.push(() => clearInterval(t)); return t; },
+      /* pauses while the level calendar is open */
+      every(fn, ms) { const t = setInterval(() => { if (!document.querySelector('#overlay.sheet-in')) fn(); }, ms); cleanups.push(() => clearInterval(t)); return t; },
       on(target, type, fn, opts) { target.addEventListener(type, fn, opts); cleanups.push(() => target.removeEventListener(type, fn, opts)); },
       swipe(elem, fn) {
         let p = null;
@@ -93,6 +94,12 @@ const App = (() => {
         return false;
       },
       bestFor: (slot = '') => store.get(key + slot, null),
+      /* levels: c.level is 0 for the first one; step() goes evenly from the value of the first level to that of the last */
+      level: 0, levels: game.levels || 1,
+      step(from, to) { return Math.round(from + (to - from) * this.level / Math.max(1, this.levels - 1)); },
+      starsFor: (mistakes, two = 2) => mistakes === 0 ? 3 : mistakes <= two ? 2 : 1,
+      passed(stars, title, message = '', emoji = '') { Levels.finish(game, this.level, stars); Levels.card(game, this.level, { ok: true, stars, title, message, emoji }); },
+      failed(title, message = '', emoji = '💪') { this.bad(); Levels.card(game, this.level, { ok: false, stars: 0, title, message, emoji }); },
       win(title, message, again, emoji = '🎉') {
         closeOverlay();
         const o = util.el('div'); o.id = 'overlay';
@@ -149,18 +156,44 @@ const App = (() => {
           const text = util.el('span', 'label'); text.append(util.el('b', '', g.title), util.el('small', '', g.blurb));
           const art = cover(base(g), 'cover'); art.onerror = () => art.replaceWith(util.el('div', 'icon', g.icon));
           a.append(art, text);
+          if (g.levels) { const d = Levels.done(g), b = util.el('span', 'bdg' + (d === g.levels ? ' all' : ''), d ? `${d}/${g.levels}` : `${g.levels} levels`); if (d) b.prepend('✓ '); a.append(b); }
           tiles.append(a);
         });
       });
     }
+    /* stars so far, and the games played last */
+    const total = mine.reduce((n, g) => n + (g.levels ? Levels.sum(g) : 0), 0), top = util.el('div', 'mystars'), num = util.el('span', 'lvroll');
+    top.innerHTML = Levels.starRow(1).split('</svg>')[0] + '</svg>'; top.append(num, util.el('small', '', total === 1 ? 'star collected' : 'stars collected'));
+    const recent = store.get('recent.' + who, []).map(id => mine.find(g => g.id === id)).filter(g => g && g.levels && (navigator.onLine || !g.online)).slice(0, 3), again = util.el('div', 'again');
+    recent.forEach((g, i) => {
+      const a = util.el('a', 'againrow'), ic = util.el('span', 'lvtile', g.icon), t = util.el('span'); a.href = '#/g/' + g.id;
+      ic.style.background = Levels.tint(i + g.title.length); ic.style.setProperty('--tilt', (i % 2 ? 2.5 : -3) + 'deg');
+      t.append(util.el('b', '', g.title), util.el('small', '', `Level ${Levels.state(g).at + 1} of ${g.levels}`)); a.append(ic, t, util.el('em', '', '›')); again.append(a);
+    });
+    if (total || recent.length) { const box = util.el('div', 'mine'); box.append(top); if (recent.length) box.append(again); v.append(box); requestAnimationFrame(() => Levels.roll(num, total)); }
     v.append(seg, note, tiles);
     paint();
   }
 
-  function route() {
+  function leave() {
     cleanups.forEach(fn => fn()); cleanups = [];
-    closeOverlay();
-    Voice.stop();
+    closeOverlay(); Voice.stop(); Levels.hush();
+  }
+
+  /* starts a game, or another level of it */
+  function play(game, level) {
+    leave();
+    const v = view(), c = context(game); v.innerHTML = '';
+    if (game.levels) {
+      c.level = Levels.enter(game, level === undefined ? Levels.state(game).at : level);
+      if (game.goal) Levels.toast(`Level ${c.level + 1} · ${game.goal(c.level)}`);
+    }
+    Levels.chip(game, c.level);
+    game.start(v, c);
+  }
+
+  function route() {
+    leave();
     const [, kind, id] = location.hash.split('/');
     const game = kind === 'g' ? games.find(g => g.id === id) : null;
     const who = game ? game.who : (kind === 'p' && PROFILES[id] ? id : null);
@@ -179,12 +212,14 @@ const App = (() => {
 
     if (game) {
       title.textContent = game.title;
-      game.start(v, context(game));
+      play(game);
     } else if (who) {
+      Levels.chip(null);
       Voice.warm(who === 'vinoth' ? ['ta'] : ['en', 'ta']);
       title.textContent = PROFILES[who].name;
       menu(v, who);
     } else {
+      Levels.chip(null);
       title.textContent = 'VJ Game Corner';
       v.append(util.el('div', 'hello', 'Who is playing?'));
       const grid = util.el('div', 'profiles');
@@ -192,7 +227,8 @@ const App = (() => {
         const a = util.el('a', 'profile pop ' + key); a.href = '#/p/' + key;
         a.style.setProperty('--i', i * 2);
         const text = util.el('div');
-        text.append(util.el('b', '', p.name), util.el('small', '', games.filter(g => g.who === key).length + ' games'));
+        const mine = games.filter(g => g.who === key), stars = mine.reduce((n, g) => n + (g.levels ? Levels.sum(g) : 0), 0);
+        text.append(util.el('b', '', p.name), util.el('small', '', `${mine.length} games${stars ? ` · ⭐ ${stars}` : ''}`));
         a.append(cover('p-' + key, 'face'), text);
         grid.append(a);
       });
@@ -247,7 +283,10 @@ const App = (() => {
     sw.ready.then(reg => setTimeout(() => reg.active && reg.active.postMessage('save-media'), 3000));
   }
 
+  Levels.init({ store, el: util.el, tone, play });
+
   return {
+    play,
     decorate: null, picker: null,
     voiced: [],   // functions listing the phrases a game says, for tools/voice
     dpr: Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 2))),
