@@ -1,10 +1,10 @@
 /* Offline support. Bump VERSION whenever a file in FILES changes; the app then updates itself on the next visit.
-   Covers and voice recordings live in their own cache, so a normal update does not download them again. Bump MEDIA when a cover changes
+   Covers, voice recordings and the chess engine live in their own cache, so a normal update does not download them again. Bump MEDIA when a cover changes
    (voice packs have a new file name whenever they change). */
-const VERSION = 'vjgc-v12', MEDIA = 'vjgc-media-1';
-const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'css/coloring.css', 'css/fredoka.woff2', 'js/voice.js', 'js/core.js', 'js/aaradhana.js', 'js/aathvik.js',
+const VERSION = 'vjgc-v13', MEDIA = 'vjgc-media-1';
+const FILES = ['./', 'index.html', 'coloring.html', 'css/style.css', 'css/coloring.css', 'css/fredoka.woff2', 'js/voice.js', 'js/levels.js', 'js/core.js', 'js/kit.js', 'js/dots-data.js', 'js/aaradhana.js', 'js/aathvik.js',
   'js/kids-more.js', 'js/aara-creative.js', 'js/motor.js', 'js/aara-numbers.js', 'js/shared-games.js', 'js/aathvik-code.js', 'js/kids-learn.js', 'js/tamil.js', 'js/online.js',
-  'js/words5.js', 'js/chess-engine.js', 'js/chess-worker.js', 'js/vinoth.js', 'js/aathvik-chess.js', 'audio/index.json', 'art/index.json', 'manifest.webmanifest', 'icon.png'];
+  'js/words5.js', 'js/chess-engine.js', 'js/chess-worker.js', 'js/openings.js', 'js/chess-coach.js', 'js/vinoth.js', 'js/aathvik-chess.js', 'audio/index.json', 'art/index.json', 'manifest.webmanifest', 'icon.png'];
 
 /* one complete set of files per version: never a mix of old and new */
 self.addEventListener('install', e => {
@@ -15,7 +15,7 @@ async function saveMedia() {
   const [core, media] = await Promise.all([caches.open(VERSION), caches.open(MEDIA)]);
   const read = async f => (await core.match(f)).json();
   const [audio, art] = await Promise.all([read('audio/index.json'), read('art/index.json')]);
-  const want = [...art.map(n => `art/${n}.webp`), ...Object.values(audio).map(p => 'audio/' + p.file)];
+  const want = ['engine/stockfish.wasm.js', 'engine/stockfish.wasm', ...art.map(n => `art/${n}.webp`), ...Object.values(audio).map(p => 'audio/' + p.file)];
   for (const old of await media.keys()) if (!want.some(f => old.url.endsWith('/' + f))) await media.delete(old);
   for (const f of want) if (!await media.match(f)) await media.add(f).catch(() => {});
 }
@@ -31,7 +31,7 @@ self.addEventListener('message', e => { if (e.data === 'save-media') e.waitUntil
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;   // online game data always comes from the network
-  const media = /\/(art|audio)\/.+\.(webp|pack)$/.test(url.pathname);
+  const media = /\/(art|audio|engine)\/.+\.(webp|pack|wasm|js)$/.test(url.pathname);
   e.respondWith(caches.open(media ? MEDIA : VERSION).then(async cache => {
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
