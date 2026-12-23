@@ -4,13 +4,13 @@ Pick a player, pick a game. Plain HTML, CSS and JavaScript with no build step.
 
 | Player | Works offline | Needs internet |
 |---|---|---|
-| Aaradhana | Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Swipe & Sort, Snap!, What's Missing?, Card Battle, My Own Cards, Colouring Studio, Memory Match, Trace It, Bunny Maze, Join the Dots, Music Keys, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Flashcards, Languages, Add Them Up, Take Away, Missing Number, Jump Counting, Ten Frame, Bee Trail, Bead Threading, Sort the Buttons, Pour the Juice, Dress Up, Sticker World, Pizza Chef, Ice Cream Shop, Flower Garden, My Little Pet, Fruit Basket, Fairy Flight, Rainbow Road, Dance Party, Learn Tamil, Tamil Tracing | Puppy Puzzle, Puppy Pairs, Puppy Studio |
-| Aathvik | Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Brick Breaker, Code Breaker, Tell the Time, Number Patterns, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Code Quest, Chess Puzzles, Flashcards, Languages, Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Letter Machine, Tamil Word Search, Swipe & Sort, Snap!, What's Missing?, Card Battle, My Own Cards, Buzz Wire, Bullseye, Sky Tower, Beat Tap, Fruit Slicer | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
-| Vinoth | Chess, Sudoku, Minesweeper, Five Letters, Nonogram, 15 Puzzle, Tamil Expert, My Voice (recording page) | Flag Master, General Knowledge, History Quiz |
+| Aaradhana | Snowboard 3D, Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Swipe & Sort, Snap!, What's Missing?, Card Battle, My Own Cards, Colouring Studio, Memory Match, Trace It, Bunny Maze, Join the Dots, Music Keys, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Flashcards, Languages, Add Them Up, Take Away, Missing Number, Jump Counting, Ten Frame, Bee Trail, Bead Threading, Sort the Buttons, Pour the Juice, Dress Up, Sticker World, Pizza Chef, Ice Cream Shop, Flower Garden, My Little Pet, Fruit Basket, Fairy Flight, Rainbow Road, Dance Party, Learn Tamil, Tamil Tracing | Puppy Puzzle, Puppy Pairs, Puppy Studio |
+| Aathvik | Snowboard 3D, Maths Sprint, Word Scramble, Capital Quest, Rocket Rescue, Snake, 2048, Memory Lights, Four in a Row, Brick Breaker, Code Breaker, Tell the Time, Number Patterns, Tic Tac Toe, Hill Climb, AR Sketch, Colouring ASMR, Code Quest, Chess Puzzles, Flashcards, Languages, Learn Tamil, Tamil Tracing, Letter Bubbles, Word Train, Tamil Pairs, Frog Jump, Tamil Bazaar, Letter Machine, Tamil Word Search, Swipe & Sort, Snap!, What's Missing?, Card Battle, My Own Cards, Buzz Wire, Bullseye, Sky Tower, Beat Tap, Fruit Slicer | Flag Quest, Science Quiz, Animal Quiz, Geography Quiz, Sports Quiz, Computer Quiz, Flag Pairs, Dog Detective |
+| Vinoth | Snowboard 3D, Chess, Sudoku, Minesweeper, Five Letters, Nonogram, 15 Puzzle, Tamil Expert, My Voice (recording page) | Flag Master, General Knowledge, History Quiz |
 
 ## Levels
 
-Almost every game has levels: 102 games, more than 1,400 levels. A finished level earns one to three stars, its page is torn off the pad and the next, harder level appears. The small page in the title bar opens the calendar with all levels; each level opens when the one before it is done. The paper pad, the curling page and the tilted tiles come from [SubsCaly](https://github.com/JayabalanVinothkumar/SubsCaly).
+Almost every game has levels: 105 games, more than 1,450 levels. A finished level earns one to three stars, its page is torn off the pad and the next, harder level appears. The small page in the title bar opens the calendar with all levels; each level opens when the one before it is done. The paper pad, the curling page and the tilted tiles come from [SubsCaly](https://github.com/JayabalanVinothkumar/SubsCaly).
 
 ## Tamil for the kids
 
@@ -19,6 +19,13 @@ Kurals, proverbs, names and a few flashcards have no free recording yet and use 
 The tracing letters are ready-made outlines (`js/tamil-shapes.js`, made by `tools/make_tamil_shapes.py`). Do not measure Tamil text on a canvas: Safari returns the typing width, not the shape, and letters get cut off.
 Nothing may stick out of the page at the side, not even for a moment or behind the page: iPadOS then shrinks everything.
 `python3 tools/check_ipad.py` tests all of this.
+
+## Snowboard 3D
+
+44 levels on all three profiles: ride to the flag, stars, gates, snowmen, tricks and races against a penguin, in sunshine, snowfall, clouds, sunset and at night.
+`js/snow-sim.js` holds the mountain, the physics and the level table and draws nothing, `js/snow-models.js` builds trees, rider and penguin from simple shapes, `js/snowboard.js` shows it with [three.js](https://threejs.org) (MIT, `engine/three.module.min.js`, version 0.170).
+`node tools/check_snow.js` plays every level without a screen as a good, a shaky and an idle player. After changing the level table run it with `--search` and copy the line it prints into `SEED`: it picks mountains that are fair.
+`art/snowboard.webp` is a picture from the game, not made by `make_covers.py`.
 
 ## My Voice and My Own Cards
 

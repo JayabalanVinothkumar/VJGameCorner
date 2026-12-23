@@ -10,11 +10,11 @@ const App = (() => {
     ['Tamil', 'tamil tamiltrace tamilpop tamiltrain tamilpairs tamilfrog tamilshop tamilmachine tamilsearch tamil-expert myvoice'],
     ['Flashcards', 'flashcards flashswipe flashsnap flashmissing flashbattle flashmaker languages'],
     ['Create and pretend', 'coloring dressup stickers pizza icecream garden petcare music arsketch asmrcolor beads puppystudio'],
-    ['Move and react', 'hillclimb catcher fairy drive dance beetrail pour snake breakout buzzwire aim tower beat slicer simon'],
+    ['Move and react', 'snowboard hillclimb catcher fairy drive dance beetrail pour snake breakout buzzwire aim tower beat slicer simon'],
     ['Think and solve', 'chess chesspuzzles codequest maze memory tictactoe dots sortbuttons n2048 four codebreaker sudoku mines nonogram fifteen puppypuzzle puppymemory flagpairs'],
     ['Learn', '']
   ].map(([name, ids]) => [name, ids.split(' ')]);
-  const base = g => g.id.replace(/-(aara|aathvik)$/, '');
+  const base = g => g.id.replace(/-(aara|aathvik|vinoth)$/, '');
   const cover = (name, cls) => { const i = util.el('img', cls); i.src = `art/${name}.webp`; i.alt = ''; i.width = 540; i.height = 405; i.loading = 'lazy'; i.decoding = 'async'; i.draggable = false; return i; };
   const games = [];
   let cleanups = [];
